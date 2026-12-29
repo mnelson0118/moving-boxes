@@ -171,8 +171,8 @@ async function sharing() {
       return;
     }
     const people = Object.entries((await within(hr('members').get())).val() || {});
-    const out = el('p', '', { id: 'code', hidden: true });
-    const invite = el('button', 'Show my invite code', { type: 'button', onclick: async () => {
+    const out = el('p', 'Making your code…', { id: 'code' });
+    const makeCode = async () => {
       try {
         let code = (await within(hr('invite').get())).val();
         const old = code && (await within(fdb.ref('invites/' + code).get())).val();
@@ -182,15 +182,15 @@ async function sharing() {
           await within(fdb.ref('invites/' + code).set({ home: uid, name: myName(), expires: Date.now() + 86400000 }));
           await within(hr('invite').set(code));
         }
-        out.textContent = pretty(code); out.hidden = false;
-      } catch (e) { out.textContent = "Couldn't make a code. Check that the new database rules are published."; out.hidden = false; }
-    } });
+        out.textContent = pretty(code);
+      } catch (e) { out.textContent = "Couldn't make a code. Publish the new database rules in Firebase, then open this again."; out.className = 'err'; }
+    };
     const typed = el('input', '', { id: 'joincode', placeholder: 'ABCD-EFGH', maxLength: 12, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, ariaLabel: 'Invite code' });
     const told = el('p', '', { id: 'joinmsg', role: 'status' });
     const form = el('form', '', { onsubmit: e => { e.preventDefault(); join(typed.value, t => { told.textContent = t; }); } });
     form.style.cssText = 'display:grid;gap:8px';
     form.append(el('h3', "Join someone's list"), typed, el('button', 'Join', { className: 'go' }), told);
-    body.replaceChildren(form, el('h3', 'Invite someone to yours'), el('p', 'Anyone who signs in and types your code can see, change and delete your boxes. A code works for up to 24 hours.'), invite, out,
+    body.replaceChildren(form, el('h3', 'Invite someone to yours'), el('p', 'Anyone who signs in and types your code can see, change and delete your boxes. A code works for up to 24 hours.'), out,
       el('p', people.length ? 'People in your list:' : 'Nobody else is in your list.'),
       ...people.map(([id, m]) => {
         const row = el('div', '', { className: 'row' });
@@ -202,6 +202,7 @@ async function sharing() {
         } }));
         return row;
       }));
+    makeCode();
   } catch (e) { body.textContent = "Couldn't load sharing. Check that the new database rules are published."; }
 }
 
