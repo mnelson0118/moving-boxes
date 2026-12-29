@@ -119,7 +119,9 @@ dialog{border:0;border-radius:8px;background:#0a0d1a;color:#fff;padding:12px;max
   <label class="f">Which labels<select id="which"><option value="new">Boxes not printed yet</option><option value="pick">Choose boxes</option><option value="all">Every box</option><option value="blank">Blank labels, fill in later</option></select></label>
   <div id="pick" hidden></div>
   <div id="blank" hidden class="det"><p class="soft">Stick one on any empty box, then scan it to set up that number.</p><div class="row" style="flex-wrap:nowrap"><label class="f">First number<input id="from" type="number" min="1" max="9999" inputmode="numeric"></label><label class="f">How many<input id="count" type="number" min="1" max="200" value="20" inputmode="numeric"></label></div></div>
-  <label class="f">Label size<select id="size"><option value="m">4 × 2 in, 10 a sheet (Avery 5163)</option><option value="l">4 × 3⅓ in, 6 a sheet (Avery 5164)</option><option value="h">Half sheet, plain paper</option></select></label>
+  <p style="font-weight:600;margin-bottom:6px">Label type</p>
+  <div class="row seg" id="kinds" role="group" aria-label="Label type" style="margin-bottom:12px"><button type="button" data-k="deep">Deep storage</button><button type="button" data-k="move">Moving</button></div>
+  <label class="f">Label size<select id="size"></select></label>
   <label class="f">Labels already used on the first sheet<input id="skip" type="number" min="0" max="9" value="0" inputmode="numeric"></label>
   <button class="go" id="pdf">Make PDF</button><p class="soft">Print at 100% or "actual size" on letter paper.</p></div>
   <div><svg id="prev" role="img" aria-label="Label preview"></svg><p id="pc"></p></div></div>
@@ -183,7 +185,9 @@ button svg{width:19px;height:19px;flex:none}
  #toast{bottom:92px}
 }
 #toLabels{text-decoration:none}
+#prev{max-height:62vh}
 </style>
+<style>#kinds{display:grid;grid-template-columns:1fr 1fr;padding:4px;min-height:0}#kinds button{width:100%;margin:0;white-space:nowrap}#kinds button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}</style>
 <script src="qrcode.js"></script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
@@ -198,7 +202,7 @@ const ROOMS=['Kitchen','Living room','Dining room','Primary bedroom','Bedroom 2'
 const COL=['#d1495b','#3b76c4','#8257c9','#14808f','#b5438a','#2f8a5b','#596186','#4a5fb5'];
 const color=r=>{if(!r)return'#5e5a56';let i=ROOMS.indexOf(r);if(i<0){i=0;for(const c of r)i=(i*31+c.codePointAt(0))%9973}return COL[i%8]};
 const roomOf=b=>b.room||'Room not set',arr=x=>Array.isArray(x)?x:[];
-const sizes={m:{w:4,h:2,cols:2,rows:5,x:.15625,y:.5,dx:4.1875,dy:2},l:{w:4,h:10/3,cols:2,rows:3,x:.15625,y:.5,dx:4.1875,dy:10/3},h:{w:8.5,h:5.5,cols:1,rows:2,x:0,y:0,dx:0,dy:5.5}};
+const sizes={q:{w:3.5,h:5,cols:2,rows:2,x:.5,y:.5,dx:4,dy:5},m:{w:4,h:2,cols:2,rows:5,x:.15625,y:.5,dx:4.1875,dy:2},l:{w:4,h:10/3,cols:2,rows:3,x:.15625,y:.5,dx:4.1875,dy:10/3},h:{w:8.5,h:5.5,cols:1,rows:2,x:0,y:0,dx:0,dy:5.5}};
 let db,assets,downloads,snap=new Map(),pend={},ready=false,cur=null,st='',rm='',picked=new Set(),busy={},shown=null;
 
 /* data */
@@ -329,7 +333,10 @@ const cx=document.createElement('canvas').getContext('2d');
 const measure=(t,s)=>{cx.font=`bold 100px Helvetica,Arial,sans-serif`;return cx.measureText(t).width/100*s};
 function fit(t,w,h,max){t=String(t);for(let s=max;s>.1;s*=.94){const ls=[''];let ok=true;for(const x of t.split(/\s+/)){const j=(ls.at(-1)+' '+x).trim();if(measure(j,s)<=w)ls[ls.length-1]=j;else{if(measure(x,s)>w)ok=false;ls.at(-1)?ls.push(x):ls[ls.length-1]=x}}if(ok&&ls.length*s*1.08<=h)return{s,ls}}
   let c=t;while(c.length>1&&measure(c+'…',.12)>w)c=c.slice(0,-1);return{s:.12,ls:[c===t?c:c+'...']}}
-function label(b,z,o){const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.min(h-2*p-cap*1.5,w*.42),L=w-q-3*p,H=(h-2*p)*.52;
+function qrAt(b,o,X,Y,q){const c=qrcode(0,'M');c.addData(BASE+'#box-'+b.n);c.make();const m=c.getModuleCount(),u=q/m;
+  for(let r=0;r<m;r++)for(let i=0;i<m;i++)if(c.isDark(r,i)){let j=i;while(j<m&&c.isDark(r,j))j++;o.rect(X+i*u,Y+r*u,(j-i)*u+.0008,u+.0008,'#000000');i=j}}
+function label(b,z,o){/* deep storage labels are the code and nothing else */
+  if(z===sizes.q||z===sizes.h){const q=Math.min(z.w,z.h)-(z===sizes.h?.9:.4);return qrAt(b,o,(z.w-q)/2,(z.h-q)/2,q)}const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.min(h-2*p-cap*1.5,w*.42),L=w-q-3*p,H=(h-2*p)*.52;
   const txt=(t,x,y,tw,th,max,c)=>{const f=fit(t,tw,th,max);f.ls.forEach((l,i)=>o.text(l,x,y+f.s*(.86+i*1.08),f.s,c));return f.s*1.08*f.ls.length};
   if(b.blank){o.box(p,p,L,H);o.text('Goes to',p+.08,p+cap*1.3,cap,'#000000')}
   else{o.rect(p,p,L,H,color(b.room));const f=fit(roomOf(b),L-.24,H-.16,h*.24),th=f.s*1.08*f.ls.length;txt(roomOf(b),p+.12,p+(H-th)/2,L-.24,H-.16,h*.24,'#ffffff')}
@@ -337,8 +344,7 @@ function label(b,z,o){const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.m
   o.text(num,p,y+nh*.5+s*.36,s,'#000000');
   const rx=p+nw+.12,rw=L-nw-.12;if(b.name)txt(b.name,rx,y,rw,nh*(b.fragile?.55:.95),h*.1,'#000000');
   if(b.fragile){const fs=Math.min(h*.1,rw/measure('FRAGILE',1)*.86);o.rect(rx,h-p-fs*1.5,Math.min(rw,measure('FRAGILE',fs)+fs*.6),fs*1.5,'#c21d17');o.text('FRAGILE',rx+fs*.3,h-p-fs*.39,fs,'#ffffff')}
-  const c=qrcode(0,'M');c.addData(BASE+'#box-'+b.n);c.make();const m=c.getModuleCount(),u=q/m,X=w-p-q;
-  for(let r=0;r<m;r++)for(let i=0;i<m;i++)if(c.isDark(r,i)){let j=i;while(j<m&&c.isDark(r,j))j++;o.rect(X+i*u,p+r*u,(j-i)*u+.0008,u+.0008,'#000000');i=j}
+  const X=w-p-q;qrAt(b,o,X,p,q);
   const t=b.blank?'Scan to set up':'Scan for contents',cs=Math.min(cap,q/measure(t,1));o.text(t,X+(q-measure(t,cs))/2,p+q+cap*1.35,cs,'#000000')}
 function chosen(){const w=$('which').value,a=all();if(w==='blank'){const f=Math.max(1,Math.min(9999,+$('from').value||1)),c=Math.max(0,Math.min(200,+$('count').value||0));return Array.from({length:c},(_,i)=>({n:f+i,blank:1})).filter(b=>!snap.has(b.n))}
   return w==='all'?a:w==='new'?a.filter(b=>!b.printed):a.filter(b=>picked.has(b.n))}
@@ -350,6 +356,12 @@ function drawLabels(){const w=$('which').value,a=all(),z=sizes[$('size').value];
   const per=z.cols*z.rows,sk=Math.min(per-1,Math.max(0,+$('skip').value||0));$('skip').max=per-1;
   $('pc').textContent=c.length?`${c.length} label${c.length>1?'s':''} on ${Math.ceil((c.length+sk)/per)} sheet${c.length+sk>per?'s':''}`:w==='new'?'Every box already has a label. Choose boxes to reprint, or print blanks.':'No labels chosen. This is a sample.';
   $('pdf').disabled=!c.length||!downloads;$('pdf').style.opacity=c.length&&downloads?1:.5;if(c.length&&!downloads&&ready)$('pc').textContent+="."}
+/* two label types, each with its own sheet sizes; the choice is remembered on this device */
+const KINDS={deep:[['q','3½ × 5 in, 4 a sheet (Avery 5168)'],['h','Half sheet, plain paper']],move:[['l','4 × 3⅓ in, 6 a sheet (Avery 5164)'],['m','4 × 2 in, 10 a sheet (Avery 5163)']]};
+function setKind(k){if(!KINDS[k])k='deep';$('size').innerHTML=KINDS[k].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+  document.querySelectorAll('#kinds button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));try{localStorage.labelKind=k}catch{}}
+$('kinds').onclick=e=>{const x=e.target.closest('button');if(x){setKind(x.dataset.k);drawLabels()}};
+{let k;try{k=localStorage.labelKind}catch{}setKind(k)}
 $('labels').addEventListener('input',e=>{if(e.target.closest('#pick')){const n=+e.target.value;e.target.checked?picked.add(n):picked.delete(n)}drawLabels()});
 $('one').onclick=()=>{picked=new Set([cur]);$('which').value='pick';location.hash='labels';route()};
 $('pdf').onclick=async()=>{const c=chosen();if(!c.length)return;const t=$('pdf');t.disabled=true;t.textContent='Making PDF…';
