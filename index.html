@@ -5,7 +5,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#cf9f68">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f3fa">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1224">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>@font-face{font-family:'Barlow';font-weight:400;font-display:swap;src:url(barlow-400.woff2)}@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(barlow-500.woff2)}@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(barlow-600.woff2)}@font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(barlow-700.woff2)}@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(barlowc-600.woff2)}@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(barlowc-700.woff2)}</style>
 <style>
@@ -51,15 +52,15 @@ label.f{display:block;font-weight:600}label.f>*{margin-top:4px;font-weight:400}
 </style>
 <section id="home">
  <header><h1>Moving boxes</h1>
-  <div class="row"><button class="go" id="new">New box</button>
-  <button id="live" type="button">Scan label</button>
-  <a href="#labels" id="toLabels"><button tabindex="-1" type="button">Print labels</button></a></div></header>
+  <div class="row"><button id="live" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg><span>Scan</span></button>
+  <button class="go" id="new"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>New box</span></button>
+  <a href="#labels" id="toLabels"><button tabindex="-1" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 18H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 15h10v5H7z"/></svg><span>Labels</span></button></a></div></header>
  <input id="q" type="search" placeholder="Find an item, room or box number" aria-label="Find an item, room or box number" autocomplete="off">
  <div class="chips" id="stats"></div>
  <div class="chips" id="rooms" style="padding-top:0"></div>
  <p id="loading">Loading your boxes…</p>
  <div id="empty" hidden>
-  <svg viewBox="0 0 330 230" aria-hidden="true"><path d="M30 214h274l-22 12H52z" fill="#000" opacity=".18"/><path d="M40 82l125 24v116L40 194z" fill="#a8743f"/><path d="M165 106l125-24v112l-125 28z" fill="#8c5d2f"/><path d="M40 82l125-26 125 26-125 24z" fill="#5f3d1d"/><path d="M40 82l125 24-34 34L8 108z" fill="#c08a50"/><path d="M290 82l-125 24 34 34 123-32z" fill="#a87440"/><path d="M40 82l125-26-22-32L24 50z" fill="#b57f46"/><path d="M290 82L165 56l22-32 119 26z" fill="#9b6936"/><path d="M58 142l80 17v43l-80-17z" fill="#fff"/><path d="M62 147l40 8.500v17l-40-8.500z" fill="#1f5fa8"/><path d="M108 158l25 5.300v33l-25-5.300z" fill="#20140a"/><path d="M113 164l6 1.300v7l-6-1.300zM122 166l6 1.300v7l-6-1.300zM113 180l6 1.300v7l-6-1.300z" fill="#fff"/></svg>
+  <svg viewBox="0 0 330 230" aria-hidden="true"><path d="M30 214h274l-22 12H52z" fill="#000" opacity=".18"/><path d="M40 82l125 24v116L40 194z" fill="#d1495b"/><path d="M165 106l125-24v112l-125 28z" fill="#a93647"/><path d="M40 82l125-26 125 26-125 24z" fill="#5c1f2c"/><path d="M40 82l125 24-34 34L8 108z" fill="#ff7d8a"/><path d="M290 82l-125 24 34 34 123-32z" fill="#e0606e"/><path d="M40 82l125-26-22-32L24 50z" fill="#ee6b78"/><path d="M290 82L165 56l22-32 119 26z" fill="#c24253"/><path d="M58 142l80 17v43l-80-17z" fill="#fff"/><path d="M62 147l40 8.500v17l-40-8.500z" fill="#1f5fa8"/><path d="M108 158l25 5.300v33l-25-5.300z" fill="#20140a"/><path d="M113 164l6 1.300v7l-6-1.300zM122 166l6 1.300v7l-6-1.300zM113 180l6 1.300v7l-6-1.300z" fill="#fff"/></svg>
   <h2>No boxes yet</h2><p>Start a box, choose its room, add what goes in and snap a photo. Or print a sheet of blank labels first and scan each one as you pack.</p>
   <button class="go" id="new2">Start box 1</button></div>
  <p id="none" hidden>Nothing matches. Try a shorter word or clear the filters.</p>
@@ -75,7 +76,7 @@ label.f{display:block;font-weight:600}label.f>*{margin-top:4px;font-weight:400}
 #items{list-style:none;margin:12px 0 0;padding:0}#items li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);overflow-wrap:anywhere}#items li span{flex:1;padding:9px 0}
 #items button{border:0;background:none;padding:0 12px;min-width:46px;font-size:22px;line-height:1}
 #pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:12px 0}#pics button{padding:0;border:0;aspect-ratio:1;overflow:hidden}#pics img{width:100%;height:100%;object-fit:cover}
-dialog{border:0;border-radius:8px;background:#120b05;color:#fff;padding:12px;max-width:min(96vw,1000px)}dialog::backdrop{background:#000c}dialog img{display:block;max-width:100%;max-height:74vh;margin:0 auto 12px}dialog button{background:#33241a;border-color:#6b5139;color:#fff}
+dialog{border:0;border-radius:8px;background:#0a0d1a;color:#fff;padding:12px;max-width:min(96vw,1000px)}dialog::backdrop{background:#000c}dialog img{display:block;max-width:100%;max-height:74vh;margin:0 auto 12px}dialog button{background:#181d35;border-color:#3a4270;color:#fff}
 .has #pcard{order:-2}.has #ccard{order:-1}.det{display:grid;gap:14px}.chk{display:flex;gap:10px;align-items:center;font-weight:600;min-height:44px}.chk input{width:22px;min-height:22px;height:22px;accent-color:#c21d17}
 </style>
 <section id="box" hidden>
@@ -127,11 +128,62 @@ dialog{border:0;border-radius:8px;background:#120b05;color:#fff;padding:12px;max
 </div>
 </main>
 <dialog id="share" aria-label="Sharing" style="width:min(92vw,440px)"><h2 style="margin-bottom:12px">Sharing</h2><div id="sharebody" style="display:grid;gap:12px;margin-bottom:14px"></div><button id="sharex" type="button">Close</button></dialog>
-<dialog id="cam" aria-label="Scan a label"><video id="vid" playsinline muted style="display:block;width:min(88vw,520px);max-height:66vh;margin-bottom:12px"></video><p id="camt" style="margin-bottom:10px"></p><div class="row"><button id="camx" type="button">Close</button><label class="file" style="background:#33241a;border-color:#6b5139">Use a photo<input type="file" id="scan" accept="image/*" capture="environment"></label></div></dialog>
+<dialog id="cam" aria-label="Scan a label"><video id="vid" playsinline muted style="display:block;width:min(88vw,520px);max-height:66vh;margin-bottom:12px"></video><p id="camt" style="margin-bottom:10px"></p><div class="row"><button id="camx" type="button">Close</button><label class="file" style="background:#181d35;border-color:#3a4270">Use a photo<input type="file" id="scan" accept="image/*" capture="environment"></label></div></dialog>
 <dialog id="dlg" aria-label="Photo"><img id="big" alt="Photo of the box contents"><div class="row"><button id="dc">Close</button><button id="dr">Remove photo</button></div></dialog>
-<style>#toast{position:fixed;left:16px;right:16px;bottom:18px;margin:auto;max-width:460px;background:#20140a;color:#fff;border:1px solid #8a6a49;border-radius:8px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;z-index:5}#toast button{background:none;border-color:#fff;color:#fff}</style>
+<style>#toast{position:fixed;left:16px;right:16px;bottom:18px;margin:auto;max-width:460px;background:#262d52;color:#fff;border:1px solid #454e80;border-radius:8px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;z-index:5}#toast button{background:none;border-color:#fff;color:#fff}</style>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="tb">Undo</button></div>
 
+<style>
+:root{--bg:light-dark(#f2f3fa,#0e1224);--deep:light-dark(#e6e8f4,#090c1a);--card:light-dark(#fff,#181d35);--line:light-dark(#dcdfee,#2b3254);--ink:light-dark(#141830,#f1f2fb);--soft:light-dark(#575e80,#9aa1c4);--btn:light-dark(#c22f45,#ff7d8a);--btnink:light-dark(#fff,#2b060c);--shadow:light-dark(0 1px 2px #14183014,0 1px 2px #0006)}
+body{-webkit-font-smoothing:antialiased}
+main{max-width:1160px;padding-top:calc(24px + env(safe-area-inset-top))}
+h1{letter-spacing:-.005em}
+button,.file,select,input,textarea{border-radius:12px;border-width:1px;transition:border-color .15s,background-color .15s,transform .1s}
+button:active,.file:active{transform:scale(.98)}
+.card{border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);padding:20px}
+button svg{width:19px;height:19px;flex:none}
+#home header{margin-bottom:18px}
+#q{border-radius:14px;padding-left:46px;box-shadow:var(--shadow);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23848bb0' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") 14px 50%/20px no-repeat}
+.chips{gap:8px;padding:14px 0 6px}#rooms{padding-bottom:12px}
+.chips button{border:1px solid var(--line);background:transparent;border-radius:99px;min-height:40px;padding:5px 15px;font-weight:500;color:var(--soft)}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+#list{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px}
+.box{display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
+.box:hover{transform:translateY(-2px);border-color:var(--c)}
+.box .ph{position:relative;aspect-ratio:4/3;display:grid;place-items:center;padding:0;background:color-mix(in srgb,var(--c) 22%,var(--card));color:color-mix(in srgb,var(--c) 55%,var(--ink))}
+.box .ph img{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0;object-fit:cover}
+.box .ph svg{width:64px;height:64px;opacity:.8}
+.box .num{position:absolute;left:10px;top:10px;min-width:38px;height:38px;padding:0 9px;border-radius:11px;background:var(--c);font-size:23px;box-shadow:0 2px 8px #0005}
+.box .info{padding:13px 15px 15px;display:flex;flex-direction:column;gap:3px;flex:1}
+.box .room{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--soft)}
+.box .room::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.box h2{font-size:23px}
+.box .items{font-size:14.5px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.box .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--soft);margin-top:auto;padding-top:9px}
+.pill{border-radius:99px;padding:1px 10px;font-weight:600;background:color-mix(in srgb,var(--p,#c98a2e) 20%,transparent);color:color-mix(in srgb,var(--p,#c98a2e) 55%,var(--ink))}
+.s-packed{--p:#2f9e5b}.s-arrived{--p:#2f7fd0}.s-unpacked{--p:#8a8a8a}
+#tools{margin-top:28px!important;padding-top:18px;border-top:1px solid var(--line)}
+#tools button,#tools .file,#csv,#exp{background:transparent;color:var(--soft);font-weight:500}
+#box{max-width:980px;margin:auto}
+#box .top{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px}
+#box .top .num{font-size:38px;min-width:66px;height:66px;display:grid;place-items:center;background:var(--c);color:#fff;border-radius:15px;padding:0 10px}
+#box .top h1{font-size:clamp(28px,6vw,40px)}
+#pics{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}#pics button{border-radius:12px}#pics button:first-child{grid-column:1/-1;aspect-ratio:4/3}
+#items li{min-height:48px}
+.seg{gap:0;background:var(--bg);border-radius:12px;padding:4px}.seg button{border:0;background:transparent;border-radius:9px}
+@media(max-width:700px){
+ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+ #home header .row{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+ #home header .row button{width:100%;min-height:52px}#home header .row>a{display:grid;text-decoration:none}
+ #list{gap:12px}
+ .box{display:grid;grid-template-columns:118px 1fr}
+ .box .ph{aspect-ratio:auto;min-height:132px}.box .ph svg{width:44px;height:44px}
+ .box .num{left:8px;top:8px;min-width:32px;height:32px;font-size:20px;border-radius:9px}
+ .box .info{padding:11px 13px}.box h2{font-size:21px}.box .items{-webkit-line-clamp:1}
+ #toast{bottom:92px}
+}
+#toLabels{text-decoration:none}
+</style>
 <script src="qrcode.js"></script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
@@ -143,7 +195,7 @@ const BASE=location.origin+location.pathname.replace(/index\.html$/,'');
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ST=[['packing','Packing'],['packed','Packed'],['arrived','Arrived'],['unpacked','Unpacked']];
 const ROOMS=['Kitchen','Living room','Dining room','Primary bedroom','Bedroom 2','Bathroom','Office','Garage','Storage'];
-const COL=['#c2500a','#1f5fa8','#6a3fa0','#0b7285','#b0256c','#2f7a3d','#45505c','#6b4a2b'];
+const COL=['#d1495b','#3b76c4','#8257c9','#14808f','#b5438a','#2f8a5b','#596186','#4a5fb5'];
 const color=r=>{if(!r)return'#5e5a56';let i=ROOMS.indexOf(r);if(i<0){i=0;for(const c of r)i=(i*31+c.codePointAt(0))%9973}return COL[i%8]};
 const roomOf=b=>b.room||'Room not set',arr=x=>Array.isArray(x)?x:[];
 const sizes={m:{w:4,h:2,cols:2,rows:5,x:.15625,y:.5,dx:4.1875,dy:2},l:{w:4,h:10/3,cols:2,rows:3,x:.15625,y:.5,dx:4.1875,dy:10/3},h:{w:8.5,h:5.5,cols:1,rows:2,x:0,y:0,dx:0,dy:5.5}};
@@ -202,8 +254,9 @@ function drawHome(){
   const words=q.split(/\s+/).filter(Boolean),num=/^#?(\d+)$/.exec(q);
   const hit=a.filter(b=>(!st||b.status===st)&&(!rm||(b.room||'-')===rm)&&(!q||num&&b.n==num[1]||words.every(w=>[b.name,b.room,b.notes,b.kind,...arr(b.items)].join('\n').toLowerCase().includes(w))));
   $('none').hidden=!a.length||hit.length>0;
-  $('list').innerHTML=hit.map(b=>{const it=arr(b.items),m=q?it.filter(i=>words.some(w=>i.toLowerCase().includes(w))):[],rest=it.filter(i=>!m.includes(i)),s=[...m.map(i=>`<mark>${esc(i)}</mark>`),...rest.map(esc)],p=arr(b.photos)[0];
-    return `<a class="box" href="#box-${b.n}" style="--c:${color(b.room)}"><span class="num">${b.n}</span><div>${p?`<img data-ph="${esc(p)}" alt="">`:''}<h2>${esc(roomOf(b))}</h2>${b.name?`<p><b>${esc(b.name)}</b></p>`:''}<p>${s.slice(0,5).join(', ')||'Nothing listed yet'}${s.length>5?` and ${s.length-5} more`:''}</p><p class="soft">${esc((ST.find(x=>x[0]===b.status)||ST[0])[1])}${b.kind==='Tote'?', tote':''}${b.fragile?' <span class="tag">Fragile</span>':''}</p></div></a>`}).join('')}
+  $('list').innerHTML=hit.map(b=>{const it=arr(b.items),m=q?it.filter(i=>words.some(w=>i.toLowerCase().includes(w))):[],rest=it.filter(i=>!m.includes(i)),t=[...m.map(i=>`<mark>${esc(i)}</mark>`),...rest.map(esc)],p=arr(b.photos)[0],state=(ST.find(x=>x[0]===b.status)||ST[0]);
+    return `<a class="box" href="#box-${b.n}" style="--c:${color(b.room)}"><div class="ph">${p?`<img data-ph="${esc(p)}" alt="">`:BOXICON}<span class="num">${b.n}</span></div><div class="info"><p class="room">${esc(roomOf(b))}</p><h2>${esc(b.name||'Box '+b.n)}</h2><p class="items">${t.join(', ')||'Nothing listed yet'}</p><p class="meta"><span class="pill s-${state[0]}">${state[1]}</span><span>${it.length} item${it.length===1?'':'s'}${b.kind==='Tote'?' · Tote':''}</span>${b.fragile?'<span class="tag">Fragile</span>':''}</p></div></a>`}).join('')}
+const BOXICON='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 7.500 12 3l9 4.500v9L12 21l-9-4.500zM3 7.500l9 4.500 9-4.500M12 12v9M7.500 5.200l9 4.600"/></svg>';
 
 /* one box */
 const put=(i,v)=>{const e=$(i);if(document.activeElement!==e&&e.value!==v)e.value=v};
