@@ -5,7 +5,7 @@ const idb = new Promise((ok, no) => { const r = indexedDB.open('moving-boxes', 1
 const tx = async (mode, f) => { const d = await idb; return new Promise((ok, no) => { const t = d.transaction('kv', mode), r = f(t.objectStore('kv')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); };
 const kget = k => tx('readonly', s => s.get(k)), kset = (k, v) => tx('readwrite', s => s.put(v, k)), kclear = () => tx('readwrite', s => s.clear());
 
-let fdb, auth, view = {}, server = null, outbox = [], connected = false, flushing = false, listener = null, readyDb;
+let fdb, auth, uid, home, view = {}, server = null, outbox = [], connected = false, flushing = false, listener = null, readyDb;
 const dbReady = new Promise(r => readyDb = r);
 const note = t => { const e = $('sync'); e.textContent = t; e.hidden = !t; };
 const status = () => note(outbox.length ? `${outbox.length} change${outbox.length > 1 ? 's' : ''} waiting to sync${connected ? '' : ' (offline)'}` : '');
@@ -25,10 +25,11 @@ async function push(o) {
   await kset('outbox', outbox); await kset('boxes', view);
   fire(); status(); flush();
 }
+const hr = path => fdb.ref('homes/' + home + '/' + path);
 async function send(o) {
-  const box = fdb.ref('boxes/' + o.id);
-  if (o.t === 'photo') await fdb.ref('photos/' + o.id).set(await kget('ph:' + o.id));
-  else if (o.t === 'photodel') await fdb.ref('photos/' + o.id).remove();
+  const box = hr('boxes/' + o.id);
+  if (o.t === 'photo') await hr('photos/' + o.id).set(await kget('ph:' + o.id));
+  else if (o.t === 'photodel') await hr('photos/' + o.id).remove();
   else if (o.t === 'delete') await box.remove();
   else if (o.t === 'update') await box.transaction(c => c === null ? c : { ...c, ...o.data }, undefined, false);
   else if (o.force) await box.set(o.data);
@@ -36,7 +37,7 @@ async function send(o) {
     // Never overwrite a box another phone made with the same number: move to the next free one.
     const r = await box.transaction(c => c && c.created !== o.data.created ? undefined : o.data, undefined, false);
     if (!r.committed) {
-      const all = (await fdb.ref('boxes').get()).val() || {};
+      const all = (await hr('boxes').get()).val() || {};
       const old = o.id, n = Math.max(0, ...Object.values(all).map(b => b.n), ...Object.values(view).map(b => b.n)) + 1;
       o.id = 'b' + n; o.data = { ...o.data, n, printed: false };
       outbox.forEach(x => { if (x !== o && x.id === old) { x.id = o.id; if (x.data && x.data.n) x.data.n = n; } });
@@ -90,7 +91,7 @@ const assets = {
 async function fill(img) {
   const id = img.dataset.ph; if (!id) return;
   let u = await kget('ph:' + id);
-  if (!u && fdb && connected) { u = (await fdb.ref('photos/' + id).get()).val(); if (u) await kset('ph:' + id, u); }
+  if (!u && fdb && home && connected) { u = (await hr('photos/' + id).get()).val(); if (u) await kset('ph:' + id, u); }
   if (u && img.dataset.ph === id && img.getAttribute('src') !== u) img.src = u;
 }
 const fillAll = () => document.querySelectorAll('img[data-ph]').forEach(i => fill(i).catch(() => {}));
@@ -125,26 +126,108 @@ async function importBackup(file) {
 
 function gate(msg, form) { $('gate').hidden = false; $('app').hidden = true; $('gmsg').textContent = msg; $('login').hidden = !form; }
 function open() { $('gate').hidden = true; $('app').hidden = false; readyDb(db); }
+const say = t => { $('moved').textContent = t; $('moved').hidden = false; };
+const myName = () => auth.currentUser.displayName || auth.currentUser.email || 'Someone';
+const within = (p, ms = 10000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+
+// The phone only ever holds one person's one list. Changing either starts from empty.
+async function switchTo(next) {
+  await kclear(); await kset('owner', uid); await kset('home', next);
+  location.hash = ''; location.reload();
+}
+async function join(code) {
+  location.hash = '';
+  try {
+    if (outbox.length) return say('Wait for your changes to sync, then open the invite link again.');
+    const inv = (await within(fdb.ref('invites/' + code).get())).val();
+    if (!inv || inv.expires < Date.now()) return say('That invite link has expired. Ask for a new one.');
+    if (inv.home === uid) return say("That's your own invite link. Send it to the person you want to add.");
+    if (inv.home === home) return say("You're already in that list.");
+    if (!confirm(`Join ${inv.name}'s box list? Your own list is kept, and you can go back to it from Sharing.`)) return;
+    await within(fdb.ref(`homes/${inv.home}/members/${uid}`).set({ name: myName(), code, joined: Date.now() }));
+    await within(fdb.ref('users/' + uid + '/home').set(inv.home));
+    await switchTo(inv.home);
+  } catch (e) { say("Couldn't join that list. Check your connection and open the link again."); }
+}
+const joinFromLink = () => { const m = /^#join-([a-f0-9]{32})$/.exec(location.hash); if (m && home) join(m[1]); };
+
+const el = (tag, text, attrs = {}) => Object.assign(document.createElement(tag), { textContent: text, ...attrs });
+async function sharing() {
+  const body = $('sharebody'); body.textContent = 'Loading…'; $('share').showModal();
+  if (!connected) { body.textContent = 'Connect to the internet to manage sharing.'; return; }
+  try {
+    if (home !== uid) {
+      body.replaceChildren(el('p', "You're working in a list someone shared with you."),
+        el('button', 'Leave and use my own list', { type: 'button', onclick: async () => {
+          if (outbox.length) { body.textContent = 'Wait for your changes to sync first.'; return; }
+          if (!confirm('Leave this shared list?')) return;
+          await fdb.ref(`homes/${home}/members/${uid}`).remove(); await fdb.ref('users/' + uid + '/home').set(uid); await switchTo(uid);
+        } }));
+      return;
+    }
+    const people = Object.entries((await within(hr('members').get())).val() || {});
+    const out = el('input', '', { readOnly: true, hidden: true, ariaLabel: 'Invite link' });
+    const invite = el('button', 'Invite someone', { type: 'button', className: 'go', onclick: async () => {
+      let code = (await hr('invite').get()).val();
+      const old = code && (await fdb.ref('invites/' + code).get()).val();
+      if (!old || old.expires < Date.now() + 86400000) {
+        if (old) await fdb.ref('invites/' + code).remove();
+        code = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+        await fdb.ref('invites/' + code).set({ home: uid, name: myName(), expires: Date.now() + 7 * 86400000 });
+        await hr('invite').set(code);
+      }
+      out.value = location.origin + location.pathname + '#join-' + code; out.hidden = false; out.select();
+      try { await navigator.clipboard.writeText(out.value); invite.textContent = 'Link copied'; } catch (e) { invite.textContent = 'Copy the link below'; }
+    } });
+    body.replaceChildren(el('p', 'Anyone who opens your invite link and signs in can see, change and delete your boxes. A link works for up to 7 days.'), invite, out,
+      el('p', people.length ? 'People in your list:' : 'Nobody else is in your list.'),
+      ...people.map(([id, m]) => {
+        const row = el('div', '', { className: 'row' });
+        row.append(el('span', m.name), el('button', 'Remove', { type: 'button', onclick: async () => {
+          if (!confirm(`Remove ${m.name}? This also turns off your current invite link.`)) return;
+          const code = (await hr('invite').get()).val();
+          if (code) { await fdb.ref('invites/' + code).remove(); await hr('invite').remove(); }
+          await hr('members/' + id).remove(); $('share').close(); sharing();
+        } }));
+        return row;
+      }));
+  } catch (e) { body.textContent = "Couldn't load sharing. Check that the new database rules are published."; }
+}
+
+function watch() {
+  open();
+  fdb.ref('.info/connected').on('value', s => { connected = s.val() === true; status(); if (connected) { flush(); fillAll(); } });
+  // Joined or left on another device.
+  fdb.ref('users/' + uid + '/home').on('value', s => { const h = s.val() || uid; if (h !== home && !outbox.length) switchTo(h); });
+  hr('boxes').on('value', s => { server = s.val() || {}; rebuild(); }, async () => {
+    if (home === uid) return note("Your boxes can't be read. Check that the database rules are published.");
+    await fdb.ref('users/' + uid + '/home').set(uid);
+    alert("You no longer have access to that shared list. Switching to your own.");
+    await switchTo(uid);
+  });
+  addEventListener('hashchange', joinFromLink); joinFromLink();
+}
 
 async function start() {
   const c = window.FIREBASE_CONFIG;
   if (!c || !c.apiKey || !c.databaseURL) return gate('Almost there: add your Firebase settings to firebase-config.js, then reload.', false);
-  view = (await kget('boxes')) || {}; outbox = (await kget('outbox')) || [];
   firebase.initializeApp(c); auth = firebase.auth(); fdb = firebase.database();
   let watching = false;
   auth.onAuthStateChanged(async user => {
     $('who').hidden = $('tools').hidden = !user;
     if (!user) return gate('Sign in to see your boxes.', true);
-    let member = await kget('member:' + user.uid);
-    if (!member) {
-      try { member = (await fdb.ref('members/' + user.uid).get()).val() === true; } catch (e) { member = false; }
-      if (!member) return gate(`This account isn't on the list yet. In Firebase, add members / ${user.uid} with the value true, then reload.`, false);
-      await kset('member:' + user.uid, true);
+    if (watching) return;
+    uid = user.uid;
+    if ((await kget('owner')) !== uid) { await kclear(); await kset('owner', uid); }
+    let h = await kget('home');
+    if (!h) {
+      try { h = (await within(fdb.ref('users/' + uid + '/home').get())).val() || uid; }
+      catch (e) { return gate('Connect to the internet, then reload, to load your boxes the first time.', false); }
+      await kset('home', h);
     }
-    open();
     if (watching) return; watching = true;
-    fdb.ref('.info/connected').on('value', s => { connected = s.val() === true; status(); if (connected) { flush(); fillAll(); } });
-    fdb.ref('boxes').on('value', s => { server = s.val() || {}; rebuild(); }, () => note("This account can't read the boxes. Check the database rules."));
+    home = h; view = (await kget('boxes')) || {}; outbox = (await kget('outbox')) || [];
+    watch();
   });
   $('google').onclick = async () => {
     try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
@@ -156,8 +239,10 @@ async function start() {
         : x.message.replace('Firebase: ', '');
     }
   };
+  $('sharing').onclick = sharing;
+  $('sharex').onclick = () => $('share').close();
   $('who').onclick = async () => {
-    if (outbox.length) { $('note').textContent = 'Some changes are still waiting to sync. Connect to the internet before signing out.'; $('note').hidden = false; return; }
+    if (outbox.length) return say('Some changes are still waiting to sync. Connect to the internet before signing out.');
     await auth.signOut(); await kclear(); location.reload();
   };
 }
