@@ -2,14 +2,37 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "members": { "$uid": { ".read": "auth != null && auth.uid === $uid" } },
-    "boxes": {
-      ".read": "auth != null && root.child('members').child(auth.uid).val() === true",
-      ".write": "auth != null && root.child('members').child(auth.uid).val() === true"
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
     },
-    "photos": {
-      ".read": "auth != null && root.child('members').child(auth.uid).val() === true",
-      ".write": "auth != null && root.child('members').child(auth.uid).val() === true"
+    "invites": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('home').val() === auth.uid) || (data.child('home').val() === auth.uid && !newData.exists()))",
+        ".validate": "$code.length >= 8 && newData.child('expires').isNumber() && newData.child('expires').val() <= now + 691200000"
+      }
+    },
+    "homes": {
+      "$home": {
+        ".read": "auth != null && (auth.uid === $home || data.child('members').child(auth.uid).exists())",
+        "boxes": {
+          ".write": "auth != null && (auth.uid === $home || root.child('homes').child($home).child('members').child(auth.uid).exists())"
+        },
+        "photos": {
+          ".write": "auth != null && (auth.uid === $home || root.child('homes').child($home).child('members').child(auth.uid).exists())",
+          "$photo": { ".validate": "newData.isString() && newData.val().length < 1500000" }
+        },
+        "invite": { ".write": "auth != null && auth.uid === $home" },
+        "members": {
+          "$uid": {
+            ".write": "auth != null && (auth.uid === $home || (auth.uid === $uid && (!newData.exists() || (root.child('invites').child(newData.child('code').val()).child('home').val() === $home && root.child('invites').child(newData.child('code').val()).child('expires').val() > now))))",
+            ".validate": "newData.child('name').isString() && newData.child('code').isString()"
+          }
+        }
+      }
     }
   }
 }

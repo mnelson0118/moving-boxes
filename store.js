@@ -135,21 +135,26 @@ async function switchTo(next) {
   await kclear(); await kset('owner', uid); await kset('home', next);
   location.hash = ''; location.reload();
 }
-async function join(code) {
-  location.hash = '';
+// Invite codes: 8 letters and numbers, leaving out the look-alikes I, O, 0 and 1.
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map(x => LETTERS[x % 32]).join('');
+const pretty = c => c.slice(0, 4) + '-' + c.slice(4);
+
+async function join(typed, tell) {
+  const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 8) return tell('A code has 8 letters and numbers.');
+  if (outbox.length) return tell('Wait for your changes to sync, then try again.');
+  tell('Checking…');
   try {
-    if (outbox.length) return say('Wait for your changes to sync, then open the invite link again.');
     const inv = (await within(fdb.ref('invites/' + code).get())).val();
-    if (!inv || inv.expires < Date.now()) return say('That invite link has expired. Ask for a new one.');
-    if (inv.home === uid) return say("That's your own invite link. Send it to the person you want to add.");
-    if (inv.home === home) return say("You're already in that list.");
-    if (!confirm(`Join ${inv.name}'s box list? Your own list is kept, and you can go back to it from Sharing.`)) return;
+    if (!inv || inv.expires < Date.now()) return tell("That code didn't work. Check it, or ask for a new one.");
+    if (inv.home === uid) return tell("That's your own code. The other person types it on their phone.");
+    if (!confirm(`Join ${inv.name}'s box list? Your own list is kept, and you can go back to it from Share or join.`)) return tell('');
     await within(fdb.ref(`homes/${inv.home}/members/${uid}`).set({ name: myName(), code, joined: Date.now() }));
     await within(fdb.ref('users/' + uid + '/home').set(inv.home));
     await switchTo(inv.home);
-  } catch (e) { say("Couldn't join that list. Check your connection and open the link again."); }
+  } catch (e) { tell("Couldn't join that list. Check your connection and try again."); }
 }
-const joinFromLink = () => { const m = /^#join-([a-f0-9]{32})$/.exec(location.hash); if (m && home) join(m[1]); };
 
 const el = (tag, text, attrs = {}) => Object.assign(document.createElement(tag), { textContent: text, ...attrs });
 async function sharing() {
@@ -166,25 +171,31 @@ async function sharing() {
       return;
     }
     const people = Object.entries((await within(hr('members').get())).val() || {});
-    const out = el('input', '', { readOnly: true, hidden: true, ariaLabel: 'Invite link' });
-    const invite = el('button', 'Invite someone', { type: 'button', className: 'go', onclick: async () => {
-      let code = (await hr('invite').get()).val();
-      const old = code && (await fdb.ref('invites/' + code).get()).val();
-      if (!old || old.expires < Date.now() + 86400000) {
-        if (old) await fdb.ref('invites/' + code).remove();
-        code = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
-        await fdb.ref('invites/' + code).set({ home: uid, name: myName(), expires: Date.now() + 7 * 86400000 });
-        await hr('invite').set(code);
-      }
-      out.value = location.origin + location.pathname + '#join-' + code; out.hidden = false; out.select();
-      try { await navigator.clipboard.writeText(out.value); invite.textContent = 'Link copied'; } catch (e) { invite.textContent = 'Copy the link below'; }
+    const out = el('p', '', { id: 'code', hidden: true });
+    const invite = el('button', 'Show my invite code', { type: 'button', onclick: async () => {
+      try {
+        let code = (await within(hr('invite').get())).val();
+        const old = code && (await within(fdb.ref('invites/' + code).get())).val();
+        if (!old || code.length !== 8 || old.expires < Date.now() + 3600000) {
+          if (old) await within(fdb.ref('invites/' + code).remove());
+          code = newCode();
+          await within(fdb.ref('invites/' + code).set({ home: uid, name: myName(), expires: Date.now() + 86400000 }));
+          await within(hr('invite').set(code));
+        }
+        out.textContent = pretty(code); out.hidden = false;
+      } catch (e) { out.textContent = "Couldn't make a code. Check that the new database rules are published."; out.hidden = false; }
     } });
-    body.replaceChildren(el('p', 'Anyone who opens your invite link and signs in can see, change and delete your boxes. A link works for up to 7 days.'), invite, out,
+    const typed = el('input', '', { id: 'joincode', placeholder: 'ABCD-EFGH', maxLength: 12, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, ariaLabel: 'Invite code' });
+    const told = el('p', '', { id: 'joinmsg', role: 'status' });
+    const form = el('form', '', { onsubmit: e => { e.preventDefault(); join(typed.value, t => { told.textContent = t; }); } });
+    form.style.cssText = 'display:grid;gap:8px';
+    form.append(el('h3', "Join someone's list"), typed, el('button', 'Join', { className: 'go' }), told);
+    body.replaceChildren(form, el('h3', 'Invite someone to yours'), el('p', 'Anyone who signs in and types your code can see, change and delete your boxes. A code works for up to 24 hours.'), invite, out,
       el('p', people.length ? 'People in your list:' : 'Nobody else is in your list.'),
       ...people.map(([id, m]) => {
         const row = el('div', '', { className: 'row' });
         row.append(el('span', m.name), el('button', 'Remove', { type: 'button', onclick: async () => {
-          if (!confirm(`Remove ${m.name}? This also turns off your current invite link.`)) return;
+          if (!confirm(`Remove ${m.name}? This also turns off your current invite code.`)) return;
           const code = (await hr('invite').get()).val();
           if (code) { await fdb.ref('invites/' + code).remove(); await hr('invite').remove(); }
           await hr('members/' + id).remove(); $('share').close(); sharing();
@@ -205,7 +216,6 @@ function watch() {
     alert("You no longer have access to that shared list. Switching to your own.");
     await switchTo(uid);
   });
-  addEventListener('hashchange', joinFromLink); joinFromLink();
 }
 
 async function start() {

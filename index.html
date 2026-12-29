@@ -126,10 +126,10 @@ dialog{border:0;border-radius:8px;background:#0a0d1a;color:#fff;padding:12px;max
   <button class="go" id="pdf">Make PDF</button><p class="soft">Print at 100% or "actual size" on letter paper.</p></div>
   <div><svg id="prev" role="img" aria-label="Label preview"></svg><p id="pc"></p></div></div>
 </section>
-<p id="tools" class="row" style="margin-top:14px"><label class="file">Import backup<input type="file" id="imp" accept=".json,application/json"></label><button id="sharing" type="button">Sharing</button><button id="who" type="button">Sign out</button></p>
+<p id="tools" class="row" style="margin-top:14px"><label class="file">Import backup<input type="file" id="imp" accept=".json,application/json"></label><button id="sharing" type="button">Share or join</button><button id="who" type="button">Sign out</button></p>
 </div>
 </main>
-<dialog id="share" aria-label="Sharing" style="width:min(92vw,440px)"><h2 style="margin-bottom:12px">Sharing</h2><div id="sharebody" style="display:grid;gap:12px;margin-bottom:14px"></div><button id="sharex" type="button">Close</button></dialog>
+<dialog id="share" aria-label="Sharing" style="width:min(92vw,440px)"><h2 style="margin-bottom:12px">Share or join</h2><div id="sharebody" style="display:grid;gap:12px;margin-bottom:14px"></div><button id="sharex" type="button">Close</button></dialog>
 <dialog id="cam" aria-label="Scan a label"><video id="vid" playsinline muted style="display:block;width:min(88vw,520px);max-height:66vh;margin-bottom:12px"></video><p id="camt" style="margin-bottom:10px"></p><div class="row"><button id="camx" type="button">Close</button><label class="file" style="background:#181d35;border-color:#3a4270">Use a photo<input type="file" id="scan" accept="image/*" capture="environment"></label></div></dialog>
 <dialog id="dlg" aria-label="Photo"><img id="big" alt="Photo of the box contents"><div class="row"><button id="dc">Close</button><button id="dr">Remove photo</button></div></dialog>
 <style>#toast{position:fixed;left:16px;right:16px;bottom:18px;margin:auto;max-width:460px;background:#262d52;color:#fff;border:1px solid #454e80;border-radius:8px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;z-index:5}#toast button{background:none;border-color:#fff;color:#fff}</style>
@@ -188,6 +188,7 @@ button svg{width:19px;height:19px;flex:none}
 #prev{max-height:62vh}
 </style>
 <style>#kinds{display:grid;grid-template-columns:1fr 1fr;padding:4px;min-height:0}#kinds button{width:100%;margin:0;white-space:nowrap}#kinds button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}</style>
+<style>#share{background:var(--card);color:var(--ink);border:1px solid var(--line)}#share button:not(.go){background:var(--card);color:var(--ink);border-color:var(--line)}#joincode{color:var(--ink);background:var(--bg)}#code{font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-align:center}#joincode{text-transform:uppercase;font-size:22px;text-align:center}#sharebody h3{margin:0}</style>
 <script src="qrcode.js"></script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
