@@ -50,8 +50,15 @@ label.f{display:block;font-weight:600}label.f>*{margin-top:4px;font-weight:400}
 .tag{color:var(--red);font-weight:700}
 #empty{text-align:center;padding:18px 0}#empty svg{width:min(330px,82%);height:auto;display:block;margin:0 auto 16px}#empty p{max-width:44ch;margin:8px auto 18px}
 </style>
-<section id="home">
- <header><h1>Shelf Life</h1>
+<section id="welcome" hidden>
+ <img src="icon-192.png" alt="" width="104" height="104">
+ <h1>Shelf Life</h1><p class="soft">Know what's in every box.</p>
+ <div class="card" id="count"><b></b><span></span></div>
+ <input type="search" id="q0" placeholder="Find an item…" aria-label="Find an item" autocomplete="off">
+ <div class="acts"><button class="go" type="button" id="live0">Scan a label</button><button type="button" id="new0">New box</button><a href="#boxes"><button type="button" tabindex="-1">All boxes</button></a></div>
+</section>
+<section id="home" hidden>
+ <header><h1><a href="#" style="color:inherit;text-decoration:none" aria-label="Shelf Life, back to the front page">Shelf Life</a></h1>
   <div class="row"><button id="live" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg><span>Scan</span></button>
   <button class="go" id="new"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>New box</span></button>
   <a href="#labels" id="toLabels"><button tabindex="-1" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 18H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 15h10v5H7z"/></svg><span>Labels</span></button></a></div></header>
@@ -189,6 +196,9 @@ button svg{width:19px;height:19px;flex:none}
 </style>
 <style>#kinds{display:grid;grid-template-columns:1fr 1fr;padding:4px;min-height:0}#kinds button{width:100%;margin:0;white-space:nowrap}#kinds button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}</style>
 <style>#share{background:var(--card);color:var(--ink);border:1px solid var(--line)}#share button:not(.go){background:var(--card);color:var(--ink);border-color:var(--line)}#joincode{color:var(--ink);background:var(--bg)}#code{font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-align:center}#joincode{text-transform:uppercase;font-size:22px;text-align:center}#sharebody h3{margin:0}#code.err{font:inherit;text-align:left}</style>
+<style>#welcome{max-width:420px;margin:auto;min-height:calc(100dvh - 190px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}#welcome[hidden],#count[hidden]{display:none}
+#welcome img{border-radius:24px;margin-top:24px}#welcome h1{font-size:52px;margin-top:12px}#count{width:100%;margin:18px 0 0;padding:12px}#count b{display:block;font-size:40px;line-height:1.1}#count span{color:var(--soft)}
+#q0{margin-top:14px;min-height:56px;border-radius:14px;font-size:19px}#welcome .acts{width:100%;margin-top:auto;padding-top:24px;display:grid;gap:12px}#welcome .acts a{display:grid;text-decoration:none}#welcome .acts button{width:100%;min-height:58px;font-size:20px;font-weight:600}</style>
 <script src="qrcode.js"></script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
@@ -246,7 +256,8 @@ let tq;function toast(t,undo,done){clearTimeout(tq&&tq.t);tq&&tq.done&&tq.done()
   $('tb').onclick=()=>{clearTimeout(me.t);tq=null;$('toast').hidden=true;undo()}}
 
 /* home */
-function draw(){const v=cur==='labels'?drawLabels:cur?drawBox:drawHome;v()}
+function draw(){const v=cur==='start'?drawStart:cur==='labels'?drawLabels:cur?drawBox:drawHome;v()}
+function drawStart(){const n=all().length;$('count').hidden=!n;$('count').firstChild.textContent=n;$('count').lastChild.textContent=n===1?'box':'boxes'}
 function chips(el,list,val,set){el.innerHTML=list.map(([k,t])=>`<button type="button" data-k="${esc(k)}" aria-pressed="${k===val}">${esc(t)}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.k);draw()}}}
 function drawHome(){
@@ -278,7 +289,10 @@ function drawBox(){
   put('name',b.name||'');put('kind',b.kind||'Box');put('notes',b.notes||'');$('fragile').checked=!!b.fragile}
 $('start').onclick=()=>create(cur);
 $('new3').onclick=$('new4').onclick=()=>{if($('item').value.trim()&&get(cur))$('addf').requestSubmit();create(next(),true)};
-$('new').onclick=$('new2').onclick=()=>create(next(),true);
+$('new').onclick=$('new2').onclick=$('new0').onclick=()=>create(next(),true);
+$('live0').onclick=()=>$('live').click();
+/* typing on the front page carries straight on in the list's search */
+$('q0').oninput=()=>{const t=$('q0').value;if(!t)return;$('q0').value='';location.hash='boxes';route();$('q').value=t;$('q').focus();drawHome()};
 $('addf').onsubmit=e=>{e.preventDefault();const v=$('item').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean);if(!v.length)return;
   patch(cur,{items:[...arr(get(cur).items),...v]});$('item').value='';$('item').focus()};
 $('items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=cur,i=+b.dataset.i,a=[...arr(get(n).items)],[x]=a.splice(i,1);patch(n,{items:a});
@@ -377,9 +391,9 @@ $('csv').onclick=()=>{const c=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;
   downloads.save({filename:'moving-boxes.csv',data:'\ufeff'+[['Box','Type','Room','Name','Status','Fragile','Contents','Notes','Photos'],...all().map(b=>[b.n,b.kind,b.room,b.name,b.status,b.fragile?'Yes':'No',arr(b.items).join('; '),b.notes,arr(b.photos).length])].map(r=>r.map(c).join(',')).join('\r\n')}).catch(e=>{if(e.code!=='declined')toast("The list couldn't be saved here.")})};
 
 /* views */
-function route(){const h=location.hash.slice(1),m=/^box-(\d{1,6})$/.exec(h),v=m&&+m[1]>0?+m[1]:h==='labels'?'labels':null;
+function route(){const h=location.hash.slice(1),m=/^box-(\d{1,6})$/.exec(h),v=m&&+m[1]>0?+m[1]:h==='labels'?'labels':h==='boxes'?null:'start';
   if(v!==cur){disarm();$('nrw').hidden=true;$('item').value='';if(document.activeElement)document.activeElement.blur();if($('dlg').open)$('dlg').close();scrollTo(0,0)}
-  if(v==='labels'&&cur!==v&&ready&&!snap.size)$('which').value='blank';cur=v;$('home').hidden=v!==null;$('labels').hidden=v!=='labels';$('box').hidden=typeof v!=='number';draw()}
+  if(v==='labels'&&cur!==v&&ready&&!snap.size)$('which').value='blank';cur=v;$('welcome').hidden=v!=='start';$('home').hidden=v!==null;$('labels').hidden=v!=='labels';$('box').hidden=typeof v!=='number';draw()}
 addEventListener('hashchange',route);$('q').oninput=drawHome;
 const hot=window.claude&&claude.hot,keep=()=>({h:location.hash,q:$('q').value,i:$('item').value});
 function start(d){if(d.h&&!location.hash)location.hash=d.h;route();if(d.q)$('q').value=d.q;if(d.i)$('item').value=d.i;hot&&hot.snapshot&&hot.snapshot(keep);draw()}
