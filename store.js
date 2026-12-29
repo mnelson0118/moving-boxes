@@ -146,11 +146,15 @@ async function start() {
     fdb.ref('.info/connected').on('value', s => { connected = s.val() === true; status(); if (connected) { flush(); fillAll(); } });
     fdb.ref('boxes').on('value', s => { server = s.val() || {}; rebuild(); }, () => note("This account can't read the boxes. Check the database rules."));
   });
-  $('login').onsubmit = async e => {
-    e.preventDefault();
-    const make = e.submitter && e.submitter.value === 'new';
-    try { await auth[make ? 'createUserWithEmailAndPassword' : 'signInWithEmailAndPassword']($('email').value.trim(), $('pw').value); }
-    catch (x) { $('gmsg').textContent = x.message.replace('Firebase: ', ''); }
+  $('google').onclick = async () => {
+    try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
+    catch (x) {
+      if (x.code === 'auth/popup-closed-by-user' || x.code === 'auth/cancelled-popup-request') return;
+      $('gmsg').textContent = x.code === 'auth/popup-blocked' ? 'The sign-in window was blocked. Allow pop-ups for this site, then try again.'
+        : x.code === 'auth/unauthorized-domain' ? 'In Firebase, add ' + location.hostname + ' under Authentication > Settings > Authorized domains.'
+        : x.code === 'auth/operation-not-allowed' ? 'In Firebase, turn on Google under Authentication > Sign-in method.'
+        : x.message.replace('Firebase: ', '');
+    }
   };
   $('who').onclick = async () => {
     if (outbox.length) { $('note').textContent = 'Some changes are still waiting to sync. Connect to the internet before signing out.'; $('note').hidden = false; return; }
