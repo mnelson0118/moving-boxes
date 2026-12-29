@@ -1,0 +1,15 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "members": { "$uid": { ".read": "auth != null && auth.uid === $uid" } },
+    "boxes": {
+      ".read": "auth != null && root.child('members').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('members').child(auth.uid).val() === true"
+    },
+    "photos": {
+      ".read": "auth != null && root.child('members').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('members').child(auth.uid).val() === true"
+    }
+  }
+}

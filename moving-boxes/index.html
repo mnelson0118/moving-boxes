@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Moving boxes</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#cf9f68">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>@font-face{font-family:'Barlow';font-weight:400;font-display:swap;src:url(barlow-400.woff2)}@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(barlow-500.woff2)}@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(barlow-600.woff2)}@font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(barlow-700.woff2)}@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(barlowc-600.woff2)}@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(barlowc-700.woff2)}</style>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#cf9f68,#2a1c11);--deep:light-dark(#b98750,#1d130b);--ink:light-dark(#20140a,#f6e9d8);--card:light-dark(#fff,#3d2b1c);--line:light-dark(#d9cdbf,#5d452f);--soft:light-dark(#5d4c3c,#cdb69c);--red:light-dark(#c21d17,#ff7a6b);--btn:light-dark(#20140a,#f6e9d8);--btnink:light-dark(#fff,#20140a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(34px,7vw,50px)}h2{font-size:24px}p{margin:0}
+main{max-width:1080px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px 64px}
+button,.file,select,input,textarea{font:inherit;color:inherit;min-height:46px;border-radius:6px;border:1.5px solid var(--line);background:var(--card);padding:9px 14px}
+button,.file{font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+input,textarea,select{width:100%}textarea{resize:vertical;display:block}
+.go{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.danger{color:var(--red)}
+:focus-visible,.file:focus-within{outline:3px solid #1f6fd0;outline-offset:2px}
+label.f{display:block;font-weight:600}label.f>*{margin-top:4px;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.card{background:var(--card);border-radius:8px;padding:18px}
+.file input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.soft{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main>
+<p id="sync" class="card" role="status" hidden style="margin-bottom:14px;padding:10px 14px"></p>
+<section id="gate" hidden style="max-width:420px;margin:auto"><h1>Moving boxes</h1><p id="gmsg" class="card" style="margin:14px 0;overflow-wrap:anywhere"></p>
+<form id="login" class="card" style="display:grid;gap:12px" hidden><label class="f">Email<input id="email" type="email" autocomplete="username" required></label><label class="f">Password<input id="pw" type="password" autocomplete="current-password" minlength="6" required></label><button class="go" value="in">Sign in</button><button value="new">Create account</button></form></section>
+<div id="app" hidden>
+<p id="moved" class="card" role="alert" hidden style="margin-bottom:14px;border:2px solid var(--red)"></p>
+<p id="note" class="card" role="status" hidden style="margin-bottom:14px;border:2px solid var(--red)"></p>
+
+<style>
+#home header{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;margin-bottom:16px}
+#q{font-size:18px;min-height:54px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:none}
+.chips button{flex:none;min-height:44px;padding:6px 14px;border-color:transparent}
+.chips button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px;margin-top:6px}
+.box{display:grid;grid-template-columns:78px 1fr;padding:0;overflow:hidden;color:inherit;text-decoration:none;background:var(--card);border-radius:8px;min-height:122px}
+.box .num{background:var(--c);color:#fff;font-size:38px;display:grid;place-items:center}
+.box div{padding:12px 14px}.box img{width:64px;height:64px;object-fit:cover;border-radius:5px;float:right;margin-left:10px}
+.box p{font-size:15px;overflow-wrap:anywhere}.box mark{background:#ffe03d;color:#20140a;padding:0 3px}
+.tag{color:var(--red);font-weight:700}
+#empty{text-align:center;padding:18px 0}#empty svg{width:min(330px,82%);height:auto;display:block;margin:0 auto 16px}#empty p{max-width:44ch;margin:8px auto 18px}
+</style>
+<section id="home">
+ <header><h1>Moving boxes</h1>
+  <div class="row"><button class="go" id="new">New box</button>
+  <button id="live" type="button">Scan label</button>
+  <a href="#labels" id="toLabels"><button tabindex="-1" type="button">Print labels</button></a></div></header>
+ <input id="q" type="search" placeholder="Find an item, room or box number" aria-label="Find an item, room or box number" autocomplete="off">
+ <div class="chips" id="stats"></div>
+ <div class="chips" id="rooms" style="padding-top:0"></div>
+ <p id="loading">Loading your boxes…</p>
+ <div id="empty" hidden>
+  <svg viewBox="0 0 330 230" aria-hidden="true"><path d="M30 214h274l-22 12H52z" fill="#000" opacity=".18"/><path d="M40 82l125 24v116L40 194z" fill="#a8743f"/><path d="M165 106l125-24v112l-125 28z" fill="#8c5d2f"/><path d="M40 82l125-26 125 26-125 24z" fill="#5f3d1d"/><path d="M40 82l125 24-34 34L8 108z" fill="#c08a50"/><path d="M290 82l-125 24 34 34 123-32z" fill="#a87440"/><path d="M40 82l125-26-22-32L24 50z" fill="#b57f46"/><path d="M290 82L165 56l22-32 119 26z" fill="#9b6936"/><path d="M58 142l80 17v43l-80-17z" fill="#fff"/><path d="M62 147l40 8.500v17l-40-8.500z" fill="#1f5fa8"/><path d="M108 158l25 5.300v33l-25-5.300z" fill="#20140a"/><path d="M113 164l6 1.300v7l-6-1.300zM122 166l6 1.300v7l-6-1.300zM113 180l6 1.300v7l-6-1.300z" fill="#fff"/></svg>
+  <h2>No boxes yet</h2><p>Start a box, choose its room, add what goes in and snap a photo. Or print a sheet of blank labels first and scan each one as you pack.</p>
+  <button class="go" id="new2">Start box 1</button></div>
+ <p id="none" hidden>Nothing matches. Try a shorter word or clear the filters.</p>
+ <div id="list"></div>
+ <p style="margin-top:22px"><button id="csv" hidden>Download list (CSV)</button></p>
+</section>
+
+<style>
+#box .top{display:flex;gap:16px;align-items:center;background:var(--c);color:#fff;border-radius:8px;padding:16px 18px;margin:14px 0}
+#box .top .num{font-size:64px}#box .top h1{font-size:clamp(28px,6vw,42px)}
+.cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
+.cols>div{display:grid;gap:14px}.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.seg button{padding:6px 0;font-size:14px}
+#items{list-style:none;margin:12px 0 0;padding:0}#items li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);overflow-wrap:anywhere}#items li span{flex:1;padding:9px 0}
+#items button{border:0;background:none;padding:0 12px;min-width:46px;font-size:22px;line-height:1}
+#pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:12px 0}#pics button{padding:0;border:0;aspect-ratio:1;overflow:hidden}#pics img{width:100%;height:100%;object-fit:cover}
+dialog{border:0;border-radius:8px;background:#120b05;color:#fff;padding:12px;max-width:min(96vw,1000px)}dialog::backdrop{background:#000c}dialog img{display:block;max-width:100%;max-height:74vh;margin:0 auto 12px}dialog button{background:#33241a;border-color:#6b5139;color:#fff}
+.has #pcard{order:-2}.has #ccard{order:-1}.det{display:grid;gap:14px}.chk{display:flex;gap:10px;align-items:center;font-weight:600;min-height:44px}.chk input{width:22px;min-height:22px;height:22px;accent-color:#c21d17}
+</style>
+<section id="box" hidden>
+ <div class="row" style="justify-content:space-between"><a href="#boxes"><button type="button" tabindex="-1">All boxes</button></a><div class="row"><button id="one" type="button">Print label</button><button class="go" id="new3" type="button">New box</button></div></div>
+ <div class="top"><span class="num" id="bn"></span><h1 id="br"></h1></div>
+ <div id="unset" class="card"><h2 id="uh"></h2><p id="up" style="margin:8px 0 14px"></p><button class="go" id="start">Set up this box</button></div>
+ <div class="cols" id="full">
+  <div>
+   <div class="card det">
+    <label class="f">Goes to<select id="room"></select></label>
+    <label class="f" id="nrw" hidden>New room name<input id="nr" maxlength="40" enterkeyhint="done"></label>
+   </div>
+   <div class="card" id="ccard"><h2>Contents</h2>
+    <form id="addf" class="row" style="flex-wrap:nowrap;margin-top:12px"><input id="item" placeholder="Add items, separated by commas" aria-label="Add items, separated by commas" autocomplete="off" enterkeyhint="done"><button class="go">Add</button></form>
+    <ul id="items"></ul></div>
+   <div class="card" id="pcard"><h2>Photos</h2><div id="pics"></div>
+    <label class="file" id="addpic"><span id="pt">Add photos</span><input type="file" id="pic" accept="image/*" multiple></label></div>
+  </div>
+  <div>
+   <div class="card"><h2 style="margin-bottom:12px">Where it is</h2><div class="seg" id="seg"></div></div>
+   <div class="card det">
+    <label class="f">Short name (optional)<input id="name" maxlength="60" placeholder="Baking gear"></label>
+    <label class="f">Type<select id="kind"><option>Box</option><option>Tote</option></select></label>
+    <label class="chk"><input type="checkbox" id="fragile">Fragile (prints on the label)</label>
+    <label class="f">Notes<textarea id="notes" rows="3" maxlength="2000"></textarea></label>
+    <button class="go" id="new4" type="button">New box</button>
+    <button class="danger" id="del">Delete box</button></div>
+  </div>
+ </div>
+</section>
+
+<style>
+#labels .cols{margin-top:14px}#prev{background:#fff;border-radius:6px;display:block;width:100%;height:auto;box-shadow:0 3px 0 var(--deep)}
+#pick{max-height:300px;overflow:auto;border:1.5px solid var(--line);border-radius:6px;padding:4px 12px}
+</style>
+<section id="labels" hidden>
+ <a href="#boxes"><button type="button" tabindex="-1">All boxes</button></a>
+ <h1 style="margin-top:16px">Print labels</h1>
+ <div class="cols"><div class="card det">
+  <label class="f">Which labels<select id="which"><option value="new">Boxes not printed yet</option><option value="pick">Choose boxes</option><option value="all">Every box</option><option value="blank">Blank labels, fill in later</option></select></label>
+  <div id="pick" hidden></div>
+  <div id="blank" hidden class="det"><p class="soft">Stick one on any empty box, then scan it to set up that number.</p><div class="row" style="flex-wrap:nowrap"><label class="f">First number<input id="from" type="number" min="1" max="9999" inputmode="numeric"></label><label class="f">How many<input id="count" type="number" min="1" max="200" value="20" inputmode="numeric"></label></div></div>
+  <label class="f">Label size<select id="size"><option value="m">4 × 2 in, 10 a sheet (Avery 5163)</option><option value="l">4 × 3⅓ in, 6 a sheet (Avery 5164)</option><option value="h">Half sheet, plain paper</option></select></label>
+  <label class="f">Labels already used on the first sheet<input id="skip" type="number" min="0" max="9" value="0" inputmode="numeric"></label>
+  <button class="go" id="pdf">Make PDF</button><p class="soft">Print at 100% or "actual size" on letter paper.</p></div>
+  <div><svg id="prev" role="img" aria-label="Label preview"></svg><p id="pc"></p></div></div>
+</section>
+<p id="tools" class="row" style="margin-top:14px"><label class="file">Import backup<input type="file" id="imp" accept=".json,application/json"></label><button id="who" type="button">Sign out</button></p>
+</div>
+</main>
+<dialog id="cam" aria-label="Scan a label"><video id="vid" playsinline muted style="display:block;width:min(88vw,520px);max-height:66vh;margin-bottom:12px"></video><p id="camt" style="margin-bottom:10px"></p><div class="row"><button id="camx" type="button">Close</button><label class="file" style="background:#33241a;border-color:#6b5139">Use a photo<input type="file" id="scan" accept="image/*" capture="environment"></label></div></dialog>
+<dialog id="dlg" aria-label="Photo"><img id="big" alt="Photo of the box contents"><div class="row"><button id="dc">Close</button><button id="dr">Remove photo</button></div></dialog>
+<style>#toast{position:fixed;left:16px;right:16px;bottom:18px;margin:auto;max-width:460px;background:#20140a;color:#fff;border:1px solid #8a6a49;border-radius:8px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;z-index:5}#toast button{background:none;border-color:#fff;color:#fff}</style>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="tb">Undo</button></div>
+
+<script src="qrcode.js"></script>
+<script src="firebase-app-compat.js"></script>
+<script src="firebase-auth-compat.js"></script>
+<script src="firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="store.js"></script>
+<script>{
+const BASE=location.origin+location.pathname.replace(/index\.html$/,'');
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ST=[['packing','Packing'],['packed','Packed'],['arrived','Arrived'],['unpacked','Unpacked']];
+const ROOMS=['Kitchen','Living room','Dining room','Primary bedroom','Bedroom 2','Bathroom','Office','Garage','Storage'];
+const COL=['#c2500a','#1f5fa8','#6a3fa0','#0b7285','#b0256c','#2f7a3d','#45505c','#6b4a2b'];
+const color=r=>{if(!r)return'#5e5a56';let i=ROOMS.indexOf(r);if(i<0){i=0;for(const c of r)i=(i*31+c.codePointAt(0))%9973}return COL[i%8]};
+const roomOf=b=>b.room||'Room not set',arr=x=>Array.isArray(x)?x:[];
+const sizes={m:{w:4,h:2,cols:2,rows:5,x:.15625,y:.5,dx:4.1875,dy:2},l:{w:4,h:10/3,cols:2,rows:3,x:.15625,y:.5,dx:4.1875,dy:10/3},h:{w:8.5,h:5.5,cols:1,rows:2,x:0,y:0,dx:0,dy:5.5}};
+let db,assets,downloads,snap=new Map(),pend={},ready=false,cur=null,st='',rm='',picked=new Set(),busy={},shown=null;
+
+/* data */
+const get=n=>{const s=snap.get(n);return s&&{...s,...pend[n]}};
+const all=()=>[...snap.keys()].sort((a,b)=>a-b).map(get);
+const ref=n=>db.doc('boxes/b'+n);
+const MSG={quota_exceeded:'Storage is full. Remove some photos or boxes, then try again.',quota_or_state:'Photo storage is full. Remove some photos, then try again.',invalid_argument:"That didn't save. You may have view-only access.",unsupported_type:"That file type can't be used as a photo."};
+const fail=e=>toast(MSG[e&&e.code]||"That didn't save. Check your connection and try again.");
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function retry(f){try{return await f()}catch(e){if(e&&(e.code==='unavailable'||e.code==='store_unavailable')){await wait(700+Math.random()*600);return f()}throw e}}
+const timers={};
+function patch(n,f,ms=0){pend[n]={...pend[n],...f};clearTimeout(timers[n]);timers[n]=setTimeout(()=>flush(n),ms);draw()}
+async function flush(n){
+  if(busy[n])return;busy[n]=1;
+  try{while(pend[n]&&Object.keys(pend[n]).length){const f={...pend[n]};
+    await retry(()=>ref(n).update({...f,updated:Date.now()}));
+    if(snap.has(n))snap.set(n,{...snap.get(n),...f});
+    for(const k in f)if(pend[n]&&pend[n][k]===f[k])delete pend[n][k]}}
+  catch(e){delete pend[n];fail(e)}
+  busy[n]=0;draw()}
+let making=false;
+async function create(n,any){if(making)return;making=true;try{await make(n,any)}finally{making=false}}
+async function make(n,any){
+  if(!db||!ready){toast('Still connecting. Try again in a moment.');return}
+  const from=get(cur)||all().at(-1);const me='h'+Math.random().toString(36).slice(2);
+  try{for(let t=0;t<30;t++,n++){
+    const a=await retry(()=>ref(n).acquire({holder:me,ttlMs:8000}));
+    if(a.acquired){const s=await ref(n).get();
+      if(!s.exists||!s.data().n){
+        const b={n,room:any&&from&&from.room||'',name:'',kind:'Box',items:[],photos:[],notes:'',fragile:false,status:'packing',printed:!any,pre:!any,created:Date.now()};
+        await ref(n).set(b);snap.set(n,b);location.hash='box-'+n;route();return}}
+    if(!any){route();return}}
+  }catch(e){fail(e)}}
+const next=()=>Math.max(0,...snap.keys())+1;
+
+/* toast */
+let tq;function toast(t,undo,done){clearTimeout(tq&&tq.t);tq&&tq.done&&tq.done();
+  $('tt').textContent=t;$('tb').hidden=!undo;$('toast').hidden=false;
+  const me=tq={done};me.t=setTimeout(()=>{$('toast').hidden=true;tq=null;done&&done()},undo?8000:4500);
+  $('tb').onclick=()=>{clearTimeout(me.t);tq=null;$('toast').hidden=true;undo()}}
+
+/* home */
+function draw(){const v=cur==='labels'?drawLabels:cur?drawBox:drawHome;v()}
+function chips(el,list,val,set){el.innerHTML=list.map(([k,t])=>`<button type="button" data-k="${esc(k)}" aria-pressed="${k===val}">${esc(t)}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.k);draw()}}}
+function drawHome(){
+  const a=all(),q=$('q').value.trim().toLowerCase(),cnt=k=>a.filter(b=>b.status===k).length;
+  $('loading').hidden=ready||a.length>0;$('empty').hidden=!(ready&&!a.length);$('csv').hidden=!a.length||!downloads;
+  $('q').hidden=$('stats').hidden=!a.length;
+  chips($('stats'),[['',`All ${a.length}`],...ST.map(([k,t])=>[k,`${t} ${cnt(k)}`])],st,k=>st=k);
+  const rs=[...new Set(a.map(b=>b.room||''))].sort();if(rm&&rm!=='-'&&!rs.includes(rm))rm='';
+  $('rooms').hidden=rs.length<2;chips($('rooms'),[['','All rooms'],...rs.map(r=>[r||'-',r||'Room not set'])],rm,k=>rm=k);
+  const words=q.split(/\s+/).filter(Boolean),num=/^#?(\d+)$/.exec(q);
+  const hit=a.filter(b=>(!st||b.status===st)&&(!rm||(b.room||'-')===rm)&&(!q||num&&b.n==num[1]||words.every(w=>[b.name,b.room,b.notes,b.kind,...arr(b.items)].join('\n').toLowerCase().includes(w))));
+  $('none').hidden=!a.length||hit.length>0;
+  $('list').innerHTML=hit.map(b=>{const it=arr(b.items),m=q?it.filter(i=>words.some(w=>i.toLowerCase().includes(w))):[],rest=it.filter(i=>!m.includes(i)),s=[...m.map(i=>`<mark>${esc(i)}</mark>`),...rest.map(esc)],p=arr(b.photos)[0];
+    return `<a class="box" href="#box-${b.n}" style="--c:${color(b.room)}"><span class="num">${b.n}</span><div>${p?`<img data-ph="${esc(p)}" alt="">`:''}<h2>${esc(roomOf(b))}</h2>${b.name?`<p><b>${esc(b.name)}</b></p>`:''}<p>${s.slice(0,5).join(', ')||'Nothing listed yet'}${s.length>5?` and ${s.length-5} more`:''}</p><p class="soft">${esc((ST.find(x=>x[0]===b.status)||ST[0])[1])}${b.kind==='Tote'?', tote':''}${b.fragile?' <span class="tag">Fragile</span>':''}</p></div></a>`}).join('')}
+
+/* one box */
+const put=(i,v)=>{const e=$(i);if(document.activeElement!==e&&e.value!==v)e.value=v};
+function drawBox(){
+  const n=cur,b=get(n);$('bn').textContent=n;$('box').querySelector('.top').style.setProperty('--c',color(b&&b.room));
+  $('br').textContent=b?roomOf(b):'Not set up yet';$('full').hidden=$('one').hidden=$('new3').hidden=!b;$('unset').hidden=!!b;
+  if(!b){$('uh').textContent=ready?`Box ${n} is empty so far`:'Opening box '+n+'…';$('up').textContent=ready?'Set it up to choose a room and list what goes in.':'';$('start').hidden=!ready;return}
+  $('items').innerHTML=arr(b.items).map((t,i)=>`<li><span>${esc(t)}</span><button type="button" data-i="${i}" aria-label="Remove ${esc(t)}">×</button></li>`).join('')||'<li class="soft"><span>Nothing listed yet.</span></li>';
+  const ph=arr(b.photos).join();if($('pics').dataset.k!==n+ph){$('pics').dataset.k=n+ph;$('pics').innerHTML=arr(b.photos).map(p=>`<button type="button" data-p="${esc(p)}" aria-label="Open photo"><img data-ph="${esc(p)}" alt="Contents of box ${n}"></button>`).join('')}
+  $('full').classList.toggle('has',arr(b.photos).length>0);$('addpic').hidden=!assets;
+  $('seg').innerHTML=ST.map(([k,t])=>`<button type="button" data-k="${k}" aria-pressed="${k===b.status}">${t}</button>`).join('');
+  if(document.activeElement!==$('room')){const rs=[...new Set([...ROOMS,...all().map(x=>x.room).filter(Boolean)])];
+    $('room').innerHTML='<option value="">Room not set</option>'+rs.map(r=>`<option>${esc(r)}</option>`).join('')+'<option value="+new">Add a room…</option>';$('room').value=$('nrw').hidden?b.room||'':'+new'}
+  put('name',b.name||'');put('kind',b.kind||'Box');put('notes',b.notes||'');$('fragile').checked=!!b.fragile}
+$('start').onclick=()=>create(cur);
+$('new3').onclick=$('new4').onclick=()=>{if($('item').value.trim()&&get(cur))$('addf').requestSubmit();create(next(),true)};
+$('new').onclick=$('new2').onclick=()=>create(next(),true);
+$('addf').onsubmit=e=>{e.preventDefault();const v=$('item').value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean);if(!v.length)return;
+  patch(cur,{items:[...arr(get(cur).items),...v]});$('item').value='';$('item').focus()};
+$('items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=cur,i=+b.dataset.i,a=[...arr(get(n).items)],[x]=a.splice(i,1);patch(n,{items:a});
+  toast(`Removed ${x}`,()=>{if(!get(n))return;const c=[...arr(get(n).items)];c.splice(i,0,x);patch(n,{items:c})})};
+$('seg').onclick=e=>{const b=e.target.closest('button');b&&patch(cur,{status:b.dataset.k})};
+const setRoom=r=>{const b=get(cur);if(r!==b.room)patch(cur,{room:r,printed:!!b.pre})};
+$('room').onchange=()=>{const v=$('room').value;$('nrw').hidden=v!=='+new';if(v==='+new'){$('nr').value='';$('nr').focus()}else{$('room').blur();setRoom(v)}};
+$('nr').onchange=()=>{let v=$('nr').value.trim();if(!v)return;v=[...ROOMS,...all().map(b=>b.room)].find(r=>r&&r.toLowerCase()===v.toLowerCase())||v;$('nrw').hidden=true;setRoom(v);draw()};
+$('nr').onkeydown=e=>{if(e.key==='Enter')$('nr').blur()};
+$('name').oninput=()=>patch(cur,{name:$('name').value,printed:!!get(cur).pre},600);
+$('notes').oninput=()=>patch(cur,{notes:$('notes').value},600);
+$('kind').onchange=()=>patch(cur,{kind:$('kind').value,printed:!!get(cur).pre});
+$('fragile').onchange=()=>patch(cur,{fragile:$('fragile').checked,printed:!!get(cur).pre});
+let arm;$('del').onclick=async()=>{const d=$('del');if(!arm){d.textContent='Tap again to delete';arm=setTimeout(disarm,4000);return}
+  disarm();const n=cur,b=get(n);clearTimeout(timers[n]);delete pend[n];
+  try{await retry(()=>ref(n).delete());snap.delete(n);location.hash='boxes';route();
+    toast(`Deleted box ${n}`,async()=>{try{const s=await ref(n).get();if(s.exists&&s.data().n)return toast(`Box ${n} has been reused, so it can't be restored.`);await ref(n).set(b)}catch(e){fail(e)}},()=>arr(b.photos).forEach(p=>assets&&assets.delete(p).catch(()=>{})))}catch(e){fail(e)}};
+function disarm(){clearTimeout(arm);arm=null;$('del').textContent='Delete box'}
+
+/* photos */
+async function bitmap(f,max){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));c.getContext('2d',{willReadFrequently:true}).drawImage(i,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(u)}}
+$('pic').onchange=async e=>{const n=cur,fs=[...e.target.files];e.target.value='';let bad=0;
+  for(let i=0;i<fs.length;i++){$('pt').textContent=`Saving photo ${i+1} of ${fs.length}…`;
+    let c;try{c=await bitmap(fs[i],1280)}catch{bad++;continue}
+    try{const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.75)),r=await retry(()=>assets.upload(blob,{type:'image/jpeg'}));if(get(n))patch(n,{photos:[...arr(get(n).photos),r.id]})}catch(x){fail(x);break}}
+  $('pt').textContent='Add photos';if(bad)toast(bad>1?`${bad} photos couldn't be read. Try JPEG or PNG.`:"That photo couldn't be read. Try JPEG or PNG.")};
+$('pics').onclick=e=>{const b=e.target.closest('button');if(!b)return;shown=b.dataset.p;$('big').removeAttribute('src');$('big').dataset.ph=shown;$('dr').hidden=!assets;$('dlg').showModal()};
+$('dc').onclick=()=>$('dlg').close();
+$('dr').onclick=()=>{const n=cur,p=shown,old=arr(get(n).photos),i=old.indexOf(p);$('dlg').close();patch(n,{photos:old.filter(x=>x!==p)});
+  toast('Photo removed',()=>{if(!get(n))return;const c=[...arr(get(n).photos)];c.splice(i,0,p);patch(n,{photos:c})},()=>assets.delete(p).catch(()=>{}))};
+
+/* scan */
+const libs={};const lib=u=>libs[u]||=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete libs[u];no({})};document.head.append(s)});
+$('scan').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stopCam();toast('Reading the label…');
+  try{await lib('jsQR.js');let m;for(const s of [900,1600,500]){const c=await bitmap(f,s),d=c.getContext('2d').getImageData(0,0,c.width,c.height),r=jsQR(d.data,c.width,c.height);m=r&&/#box-(\d{1,6})$/.exec(r.data);if(m)break}
+    if(m){$('toast').hidden=true;location.hash='box-'+m[1];route()}else toast("Couldn't read a box label there. Get closer, or type the box number in search.")}
+  catch{toast("Couldn't read that picture. Type the box number in search instead.")}};
+
+let stream,loop;
+function stopCam(){clearTimeout(loop);stream&&stream.getTracks().forEach(t=>t.stop());stream=null;$('cam').open&&$('cam').close()}
+$('live').onclick=async()=>{$('cam').showModal();$('camt').textContent='Point at the code on a label.';
+  try{await lib('jsQR.js');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});if(!$('cam').open)return stopCam();const v=$('vid');v.srcObject=stream;await v.play();
+    const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+    const look=()=>{if(!stream)return;if(v.videoWidth){const k=Math.min(1,900/v.videoWidth);c.width=v.videoWidth*k;c.height=v.videoHeight*k;x.drawImage(v,0,0,c.width,c.height);const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height),m=r&&/#box-(\d{1,6})$/.exec(r.data);if(m){stopCam();location.hash='box-'+m[1];route();return}}loop=setTimeout(look,150)};look()}
+  catch{$('camt').textContent="The live camera isn't available. Use a photo instead."}};
+$('camx').onclick=stopCam;$('cam').addEventListener('cancel',stopCam);
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('Importing…');
+  try{const r=await STORE.importBackup(f);toast(`Imported ${r.added} box${r.added===1?'':'es'}${r.kept?`, skipped ${r.kept} already up to date`:''}`)}
+  catch(x){toast(x.message.startsWith('Connect')?x.message:"That file couldn't be imported.")}};
+
+/* labels: one layout, drawn to SVG or PDF */
+const cx=document.createElement('canvas').getContext('2d');
+const measure=(t,s)=>{cx.font=`bold 100px Helvetica,Arial,sans-serif`;return cx.measureText(t).width/100*s};
+function fit(t,w,h,max){t=String(t);for(let s=max;s>.1;s*=.94){const ls=[''];let ok=true;for(const x of t.split(/\s+/)){const j=(ls.at(-1)+' '+x).trim();if(measure(j,s)<=w)ls[ls.length-1]=j;else{if(measure(x,s)>w)ok=false;ls.at(-1)?ls.push(x):ls[ls.length-1]=x}}if(ok&&ls.length*s*1.08<=h)return{s,ls}}
+  let c=t;while(c.length>1&&measure(c+'…',.12)>w)c=c.slice(0,-1);return{s:.12,ls:[c===t?c:c+'...']}}
+function label(b,z,o){const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.min(h-2*p-cap*1.5,w*.42),L=w-q-3*p,H=(h-2*p)*.52;
+  const txt=(t,x,y,tw,th,max,c)=>{const f=fit(t,tw,th,max);f.ls.forEach((l,i)=>o.text(l,x,y+f.s*(.86+i*1.08),f.s,c));return f.s*1.08*f.ls.length};
+  if(b.blank){o.box(p,p,L,H);o.text('Goes to',p+.08,p+cap*1.3,cap,'#000000')}
+  else{o.rect(p,p,L,H,color(b.room));const f=fit(roomOf(b),L-.24,H-.16,h*.24),th=f.s*1.08*f.ls.length;txt(roomOf(b),p+.12,p+(H-th)/2,L-.24,H-.16,h*.24,'#ffffff')}
+  const y=p+H+h*.04,nh=h-p-y,num='#'+b.n,ns=nh*.98,nw=Math.min(measure(num,ns),L*.52),s=Math.min(ns,ns*nw/measure(num,ns));
+  o.text(num,p,y+nh*.5+s*.36,s,'#000000');
+  const rx=p+nw+.12,rw=L-nw-.12;if(b.name)txt(b.name,rx,y,rw,nh*(b.fragile?.55:.95),h*.1,'#000000');
+  if(b.fragile){const fs=Math.min(h*.1,rw/measure('FRAGILE',1)*.86);o.rect(rx,h-p-fs*1.5,Math.min(rw,measure('FRAGILE',fs)+fs*.6),fs*1.5,'#c21d17');o.text('FRAGILE',rx+fs*.3,h-p-fs*.39,fs,'#ffffff')}
+  const c=qrcode(0,'M');c.addData(BASE+'#box-'+b.n);c.make();const m=c.getModuleCount(),u=q/m,X=w-p-q;
+  for(let r=0;r<m;r++)for(let i=0;i<m;i++)if(c.isDark(r,i)){let j=i;while(j<m&&c.isDark(r,j))j++;o.rect(X+i*u,p+r*u,(j-i)*u+.0008,u+.0008,'#000000');i=j}
+  const t=b.blank?'Scan to set up':'Scan for contents',cs=Math.min(cap,q/measure(t,1));o.text(t,X+(q-measure(t,cs))/2,p+q+cap*1.35,cs,'#000000')}
+function chosen(){const w=$('which').value,a=all();if(w==='blank'){const f=Math.max(1,Math.min(9999,+$('from').value||1)),c=Math.max(0,Math.min(200,+$('count').value||0));return Array.from({length:c},(_,i)=>({n:f+i,blank:1})).filter(b=>!snap.has(b.n))}
+  return w==='all'?a:w==='new'?a.filter(b=>!b.printed):a.filter(b=>picked.has(b.n))}
+function drawLabels(){const w=$('which').value,a=all(),z=sizes[$('size').value];$('pick').hidden=w!=='pick';$('blank').hidden=w!=='blank';if(!$('from').value&&document.activeElement!==$('from')&&ready)$('from').value=next();
+  if(w==='pick'&&!$('pick').contains(document.activeElement))$('pick').innerHTML=a.map(b=>`<label class="chk"><input type="checkbox" value="${b.n}" ${picked.has(b.n)?'checked':''}><span>${b.n}. ${esc(roomOf(b))}${b.name?', '+esc(b.name):''}</span></label>`).join('')||'<p>No boxes yet.</p>';
+  const c=chosen(),b=c[0]||{n:1,blank:1};let s='';
+  label(b,z,{rect:(x,y,w,h,f)=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`,box:(x,y,w,h)=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#000" stroke-width=".015"/>`,text:(t,x,y,z,f)=>s+=`<text x="${x}" y="${y}" font-size="${z}" fill="${f}" font-weight="700" font-family="Helvetica,Arial,sans-serif">${esc(t)}</text>`});
+  $('prev').setAttribute('viewBox',`0 0 ${z.w} ${z.h}`);$('prev').innerHTML=s;
+  const per=z.cols*z.rows,sk=Math.min(per-1,Math.max(0,+$('skip').value||0));$('skip').max=per-1;
+  $('pc').textContent=c.length?`${c.length} label${c.length>1?'s':''} on ${Math.ceil((c.length+sk)/per)} sheet${c.length+sk>per?'s':''}`:w==='new'?'Every box already has a label. Choose boxes to reprint, or print blanks.':'No labels chosen. This is a sample.';
+  $('pdf').disabled=!c.length||!downloads;$('pdf').style.opacity=c.length&&downloads?1:.5;if(c.length&&!downloads&&ready)$('pc').textContent+="."}
+$('labels').addEventListener('input',e=>{if(e.target.closest('#pick')){const n=+e.target.value;e.target.checked?picked.add(n):picked.delete(n)}drawLabels()});
+$('one').onclick=()=>{picked=new Set([cur]);$('which').value='pick';location.hash='labels';route()};
+$('pdf').onclick=async()=>{const c=chosen();if(!c.length)return;const t=$('pdf');t.disabled=true;t.textContent='Making PDF…';
+  try{await lib('jspdf.umd.min.js');const d=new jspdf.jsPDF({unit:'in',format:'letter'}),z=sizes[$('size').value],per=z.cols*z.rows,sk=Math.min(per-1,Math.max(0,+$('skip').value||0));d.setFont('helvetica','bold');
+    c.forEach((b,i)=>{const k=(i+sk)%per;if(i&&!k)d.addPage();const ox=z.x+(k%z.cols)*z.dx,oy=z.y+Math.floor(k/z.cols)*z.dy;
+      label(b,z,{rect:(x,y,w,h,f)=>{d.setFillColor(f);d.rect(ox+x,oy+y,w,h,'F')},box:(x,y,w,h)=>{d.setLineWidth(.015);d.rect(ox+x,oy+y,w,h)},text:(s,x,y,q,f)=>{d.setFontSize(q*72);d.setTextColor(f);d.text(s,ox+x,oy+y)}})});
+    await downloads.save({filename:'box-labels.pdf',data:d.output('blob')});
+    toast('Labels saved');c.filter(b=>!b.blank&&!b.printed).forEach((b,i)=>patch(b.n,{printed:true},i*120))}
+  catch(e){if(!e||e.code!=='declined')toast("The PDF couldn't be made. Try again.")}
+  t.textContent='Make PDF';drawLabels()};
+$('csv').onclick=()=>{const c=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+  downloads.save({filename:'moving-boxes.csv',data:'\ufeff'+[['Box','Type','Room','Name','Status','Fragile','Contents','Notes','Photos'],...all().map(b=>[b.n,b.kind,b.room,b.name,b.status,b.fragile?'Yes':'No',arr(b.items).join('; '),b.notes,arr(b.photos).length])].map(r=>r.map(c).join(',')).join('\r\n')}).catch(e=>{if(e.code!=='declined')toast("The list couldn't be saved here.")})};
+
+/* views */
+function route(){const h=location.hash.slice(1),m=/^box-(\d{1,6})$/.exec(h),v=m&&+m[1]>0?+m[1]:h==='labels'?'labels':null;
+  if(v!==cur){disarm();$('nrw').hidden=true;$('item').value='';if(document.activeElement)document.activeElement.blur();if($('dlg').open)$('dlg').close();scrollTo(0,0)}
+  if(v==='labels'&&cur!==v&&ready&&!snap.size)$('which').value='blank';cur=v;$('home').hidden=v!==null;$('labels').hidden=v!=='labels';$('box').hidden=typeof v!=='number';draw()}
+addEventListener('hashchange',route);$('q').oninput=drawHome;
+const hot=window.claude&&claude.hot,keep=()=>({h:location.hash,q:$('q').value,i:$('item').value});
+function start(d){if(d.h&&!location.hash)location.hash=d.h;route();if(d.q)$('q').value=d.q;if(d.i)$('item').value=d.i;hot&&hot.snapshot&&hot.snapshot(keep);draw()}
+hot&&hot.ready?hot.ready(x=>start(x||{})):start((hot&&hot.data)||{});
+const note=t=>{$('note').textContent=t;$('note').hidden=!t};
+(async()=>{const u=STORE.use;
+  u('assets').then(x=>{assets=x;draw()}).catch(()=>{});u('downloads').then(x=>{downloads=x;draw()}).catch(()=>{});
+  db=await u('db');const slow=setTimeout(()=>{if(!ready)note("Your boxes haven't loaded yet. Connect to the internet once to download them.")},10000);
+  db.collection('boxes').onSnapshot(s=>{snap=new Map(s.docs.map(d=>d.data()).filter(d=>d&&Number.isInteger(d.n)).map(d=>[d.n,d]));
+    if(!s.metadata.fromCache){ready=true;clearTimeout(slow);note('')}draw()},()=>{clearTimeout(slow);note('The connection to your boxes was lost. Reload the page to continue.')})})();
+STORE.start();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+}</script>
+</body></html>
