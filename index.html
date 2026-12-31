@@ -55,7 +55,20 @@ label.f{display:block;font-weight:600}label.f>*{margin-top:4px;font-weight:400}
  <h1>Shelf Life</h1><p class="soft">Know what's in every box.</p>
  <a class="card" id="count" href="#boxes"><b></b><span></span></a>
  <input type="search" id="q0" placeholder="Find an item…" aria-label="Find an item" autocomplete="off">
- <div class="acts"><button class="go" type="button" id="new0">New Box</button><button type="button" id="live0">Scan A Label</button><a href="#boxes"><button type="button" tabindex="-1">All Boxes</button></a></div>
+ <div class="acts"><button class="go" type="button" id="new0">New Box</button><button type="button" id="live0">Scan A Label</button><a href="#boxes"><button type="button" tabindex="-1">All Boxes</button></a><a href="#checkup" id="toCheck"><button type="button" tabindex="-1">Storage Checkup</button></a></div>
+ <p class="soft" style="font-size:15px">Storage Checkup finds things to regroup, protect or fix.</p>
+</section>
+<section id="checkup" hidden>
+ <a href="#"><button type="button" tabindex="-1">Back</button></a>
+ <h1>Storage Checkup</h1>
+ <p class="soft" id="cksum" role="status"></p>
+ <div class="card" id="ckabout"><h2>What this does for you</h2>
+  <p>It reads the lists in your boxes and suggests ways to store things better:</p>
+  <ul><li>Bring things that belong together into fewer boxes</li><li>Keep photos, tapes and seeds away from heat and damp</li><li>Check old batteries before they swell or leak</li><li>Mark fragile boxes and fill in missing photos or lists</li></ul>
+  <p class="soft">Your boxes only change when you tap a button like Moved. It goes by the words in your lists, so it can miss things or guess wrong. Hide anything that doesn't fit.</p></div>
+ <div id="ckmap" class="card" hidden></div>
+ <div id="cklist"></div>
+ <button type="button" id="ckback" hidden></button>
 </section>
 <section id="home" hidden>
  <header><h1><a href="#" style="color:inherit;text-decoration:none" aria-label="Shelf Life, back to the front page">Shelf Life</a></h1>
@@ -199,6 +212,10 @@ button svg{width:19px;height:19px;flex:none}
 <style>#welcome{max-width:420px;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}#welcome[hidden],#count[hidden]{display:none}
 #welcome img{border-radius:24px;margin-top:24px}#welcome h1{font-size:52px;margin-top:12px}#count{display:block;box-sizing:border-box;width:100%;margin:18px 0 0;padding:12px;color:inherit;text-decoration:none}#count:active{transform:scale(.98)}#count b{display:block;font-size:40px;line-height:1.1}#count span{color:var(--soft)}
 #q0{margin-top:14px;min-height:56px;border-radius:14px;font-size:19px}#welcome .acts{width:100%;padding-top:24px;display:grid;gap:12px}#welcome .acts a{display:grid;text-decoration:none}#welcome .acts button{width:100%;min-height:58px;font-size:20px;font-weight:600}</style>
+<style>#checkup{max-width:640px;margin:auto}#checkup[hidden]{display:none}#checkup>h1{margin:16px 0 4px}#checkup .card{margin-top:14px}#ckabout h2{margin-bottom:8px}#ckabout ul{margin:8px 0 10px;padding-left:20px}#ckabout li{margin:3px 0}#ckabout .soft{font-size:15px}
+#ckmap .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:10px;margin-bottom:12px}#ckmap a{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--soft);background:var(--deep);padding:4px;overflow:hidden}#ckmap a.on{background:var(--c);color:#fff}
+#ckmap a .num{font-size:28px}#ckmap a small{font-size:13px;line-height:1.1;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.find h2{margin-bottom:6px}.find.open{border-color:var(--btn)}.find .row{margin-top:12px}.find ul{list-style:none;margin:12px 0 0;padding:0}.find li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.find li>div{flex:1}.find li a.num{flex:none;min-width:44px;height:44px;padding:0 8px;border-radius:11px;background:var(--c);color:#fff;display:grid;place-items:center;font-size:24px;text-decoration:none}.find .plain{border-color:transparent;background:none;color:var(--soft)}#ckback{margin-top:14px}</style>
 <script src="qrcode.js"></script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
@@ -256,7 +273,7 @@ let tq;function toast(t,undo,done){clearTimeout(tq&&tq.t);tq&&tq.done&&tq.done()
   $('tb').onclick=()=>{clearTimeout(me.t);tq=null;$('toast').hidden=true;undo()}}
 
 /* home */
-function draw(){const v=cur==='start'?drawStart:cur==='labels'?drawLabels:cur?drawBox:drawHome;v()}
+function draw(){const v=cur==='start'?drawStart:cur==='checkup'?drawCheckup:cur==='labels'?drawLabels:cur?drawBox:drawHome;v()}
 function drawStart(){const n=all().length;$('count').hidden=!n;$('count').firstChild.textContent=n;$('count').lastChild.textContent=n===1?'box':'boxes'}
 function chips(el,list,val,set){el.innerHTML=list.map(([k,t])=>`<button type="button" data-k="${esc(k)}" aria-pressed="${k===val}">${esc(t)}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.k);draw()}}}
@@ -273,6 +290,59 @@ function drawHome(){
   $('list').innerHTML=hit.map(b=>{const it=arr(b.items),m=q?it.filter(i=>words.some(w=>i.toLowerCase().includes(w))):[],rest=it.filter(i=>!m.includes(i)),t=[...m.map(i=>`<mark>${esc(i)}</mark>`),...rest.map(esc)],p=arr(b.photos)[0],state=(ST.find(x=>x[0]===b.status)||ST[0]);
     return `<a class="box" href="#box-${b.n}" style="--c:${color(b.room)}"><div class="ph">${p?`<img data-ph="${esc(p)}" alt="">`:BOXICON}<span class="num">${b.n}</span></div><div class="info"><p class="room">${esc(roomOf(b))}</p><h2>${esc(b.name||'Box '+b.n)}</h2><p class="items">${t.join(', ')||'Nothing listed yet'}</p><p class="meta"><span class="pill s-${state[0]}">${state[1]}</span><span>${it.length} item${it.length===1?'':'s'}${b.kind==='Tote'?' · Tote':''}</span>${b.fragile?'<span class="tag">Fragile</span>':''}</p></div></a>`}).join('')}
 const BOXICON='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 7.500 12 3l9 4.500v9L12 21l-9-4.500zM3 7.500l9 4.500 9-4.500M12 12v9M7.500 5.200l9 4.600"/></svg>';
+
+/* storage checkup: suggestions worked out on this device from the words in each box's list.
+   Hiding one saves the exact things it was about on each box (box.ok), so it comes back only if something new turns up. */
+const TOPICS=[
+  ['christmas','Christmas','is',/\b(christmas|xmas|x-mas|santa|nativity|ornaments?|stockings?|tree skirt|advent|reindeer|mistletoe)\b/i],
+  ['halloween','Halloween','is',/\b(halloween|skeletons?|jack.?o.?lanterns?|witch(es)?|costumes?)\b/i],
+  ['easter','Easter','is',/\beaster\b/i],
+  ['cameras','Camera gear','is',/\b(cameras?|camcorders?|tripods?|gopro|lens(es)?)\b/i],
+  ['camping','Camping gear','is',/\b(camping|tents?|sleeping bags?|lanterns?|camp stove)\b/i],
+  ['tools','Tools','are',/\b(tools?|drills?|hammers?|wrench(es)?|screwdrivers?|pliers|sockets?)\b/i],
+  ['baby','Baby things','are',/\b(baby|crib|onesies?|pacifiers?|diapers?)\b/i]];
+const HOT=/garage|attic|shed|basement|storage|barn|carport/i;
+const DRY=/\b(photos?|photographs?|photo albums?|negatives|slides|tapes?|vhs|cassettes?|film|vinyl|records?|candles?|seeds?|paintings?|documents|certificates|leather)\b/i,NOTDRY=/\blego\b|duct tape|packing tape|masking tape|painter'?s tape|tape measure|tape dispenser|water ?slide/i;
+const BATT=/\b(ipads?|iphones?|ipods?|macbooks?|laptops?|tablets?|chromebooks?|kindles?|(cell|mobile|smart) ?phones?|power ?banks?|drones?|cordless|camcorders?|cameras?|walkie.?talkies?)\b/i,NOTBATT=/\b(bags?|cases?|covers?|stands?|straps?|chargers?|manuals?|cables?|film)\b/i;
+const FRAG=/\b(glass|glasses|glassware|china|porcelain|ceramics?|vases?|mirrors?|ornaments?|picture frames?|framed|crystal|mugs|dishes|plates|nativity|figurines?|paintings?|lamps?)\b/i,NOTFRAG=/\blego\b|license plates?|sunglasses|eyeglasses|unbreakable/i;
+const plural=(n,w,p)=>n+' '+(n===1?w:p||w+'s');
+const few=a=>a.slice(0,4).join(', ')+(a.length>4?` and ${a.length-4} more`:'');
+function checkup(){
+  const bs=all().filter(b=>b.status!=='unpacked'),out=[];
+  const pickBy=(ok,yes,no)=>bs.filter(ok).map(b=>[b,arr(b.items).filter(i=>yes.test(i)&&!(no&&no.test(i)))]).filter(x=>x[1].length);
+  const add=(key,title,text,hits,moves)=>{if(hits.length&&hits.some(([b,h])=>h.some(i=>!arr((b.ok||{})[key]).includes(i))))out.push({key,title,text,hits,moves})};
+  for(const [key,name,verb,re] of TOPICS){
+    const hits=pickBy(()=>true,re);if(hits.length<2)continue;
+    const homes=hits.filter(([b,h])=>h.length*2>=b.items.length).map(x=>x[0]);
+    if(!homes.length){add(key,`${name} ${verb} in ${hits.length} boxes`,'Keeping them together makes them easier to find. Pick one box if there is room.',hits);continue}
+    const words=i=>i.toLowerCase().replace(new RegExp(re.source,'gi'),' ').split(/[^a-z0-9]+/).filter(w=>w.length>2).map(w=>w.replace(/s$/,''));
+    const score=(i,b)=>{const n=words(b.name||''),t=new Set(arr(b.items).flatMap(words));return words(i).reduce((s,w)=>s+(n.includes(w)?2:0)+(t.has(w)?1:0),0)+b.items.filter(x=>re.test(x)).length/1000};
+    const moves=hits.filter(([b])=>!homes.includes(b)).flatMap(([b,h])=>h.map(item=>({item,from:b,to:homes.reduce((x,y)=>score(item,y)>score(item,x)?y:x)})));
+    if(moves.length)add(key,`${name} ${verb} spread over ${hits.length} boxes`,`Move ${plural(moves.length,'thing')} and it's down to ${plural(homes.length,'box','boxes')}, if there's room. Tap Moved after each one and both lists update.`,hits,moves)}
+  add('dry','Keep these somewhere cool and dry','These boxes go to places that can get hot or damp, which can ruin things like this over the years.',pickBy(b=>HOT.test(b.room||''),DRY,NOTDRY));
+  add('batteries','Check the old batteries','Batteries can swell or leak in storage. Take out the ones you can, and look over the rest about once a year.',pickBy(()=>true,BATT,NOTBATT));
+  add('fragile','These may need a fragile mark','They look breakable, but the box is not marked fragile.',pickBy(b=>!b.fragile,FRAG,NOTFRAG));
+  add('gaps','Fill in the gaps','A photo, a list and a location make a box much easier to find later.',bs.map(b=>[b,[!arr(b.photos).length&&'No photo',!arr(b.items).length&&'Nothing listed',!b.room&&'Room not set'].filter(Boolean)]).filter(x=>x[1].length));
+  return out}
+let ckOpen;
+function drawCheckup(){
+  const a=all(),fs=checkup(),n=a.length;if(ckOpen===undefined&&fs.length)ckOpen=fs[0].key;const sel=fs.find(f=>f.key===ckOpen);
+  $('cksum').textContent=!n?(ready?'Add a box first, then come back for suggestions.':'Loading your boxes…'):fs.length?`${plural(n,'box','boxes')}, ${plural(fs.length,'suggestion')}`:'No suggestions right now. Your boxes look good.';
+  const on=new Set(sel?sel.hits.map(h=>h[0].n):[]),show=n<=24?a:a.filter(b=>on.has(b.n));
+  $('ckmap').hidden=!sel;$('ckmap').innerHTML=sel?`<div class="grid">${show.map(b=>`<a href="#box-${b.n}" class="${on.has(b.n)?'on':''}" style="--c:${color(b.room)}" aria-label="Box ${b.n}, ${esc(roomOf(b))}${on.has(b.n)?', part of this suggestion':''}"><span class="num">${b.n}</span><small>${esc(b.room||'Not set')}</small></a>`).join('')}</div><p class="soft">${esc(sel.title)}</p>`:'';
+  const tile=b=>`<a class="num" href="#box-${b.n}" style="--c:${color(b.room)}" aria-label="Open box ${b.n}">${b.n}</a>`;
+  const was=document.activeElement&&document.activeElement.dataset.f;
+  $('cklist').innerHTML=fs.map(f=>{const o=f===sel;return `<div class="card find${o?' open':''}"><h2>${esc(f.title)}</h2><p class="soft">${esc(f.text)}</p>${o?`<ul>${f.moves?f.moves.map((m,i)=>`<li>${tile(m.from)}<div><b>${esc(m.item)}</b><br><span class="soft">Move to box ${m.to.n}${m.to.name?', '+esc(m.to.name):''}</span></div><button type="button" data-f="${f.key}-m${i}" data-k="${f.key}" data-m="${i}" aria-label="Moved ${esc(m.item)} to box ${m.to.n}">Moved</button></li>`).join(''):f.hits.map(([b,h])=>`<li>${tile(b)}<div><b>${esc(b.name||'Box '+b.n)}</b><br><span class="soft">${esc(few(h))}</span></div></li>`).join('')}</ul>`:''}<div class="row"><button type="button" data-f="${f.key}" data-k="${f.key}" data-a="open" aria-expanded="${o}">${o?'Close':f.moves?'See the plan':'Show boxes'}</button><button type="button" class="plain" data-k="${f.key}" data-a="hide" aria-label="Hide: ${esc(f.title)}">Hide</button></div></div>`}).join('');
+  if(was){const e=[...$('cklist').querySelectorAll('[data-f]')].find(e=>e.dataset.f===was);e&&e.focus({preventScroll:true})}
+  const hid=a.filter(b=>b.ok&&Object.keys(b.ok).length).length;$('ckback').hidden=!hid;$('ckback').textContent='Bring back hidden suggestions'}
+$('cklist').onclick=e=>{const t=e.target.closest('button');if(!t)return;const f=checkup().find(x=>x.key===t.dataset.k);if(!f)return;
+  if(t.dataset.a==='open'){ckOpen=ckOpen===f.key?null:f.key;drawCheckup();return}
+  if(t.dataset.a==='hide'){const old=f.hits.map(([b])=>[b.n,b.ok||null]);f.hits.forEach(([b,h])=>patch(b.n,{ok:{...b.ok,[f.key]:h}}));
+    toast('Suggestion hidden',()=>old.forEach(([n,ok])=>get(n)&&patch(n,{ok})));return}
+  const m=f.moves&&f.moves[+t.dataset.m];if(!m||t.getAttribute('aria-label')!==`Moved ${m.item} to box ${m.to.n}`)return;
+  const shift=(x,y)=>{const p=get(x),q=get(y);if(!p||!q)return;const l=[...arr(p.items)],i=l.indexOf(m.item);if(i<0)return;l.splice(i,1);patch(y,{items:[...arr(q.items),m.item]});patch(x,{items:l})};
+  shift(m.from.n,m.to.n);toast(`${m.item} is now in box ${m.to.n}`,()=>shift(m.to.n,m.from.n))};
+$('ckback').onclick=()=>all().forEach(b=>b.ok&&patch(b.n,{ok:null}));
 
 /* one box */
 const put=(i,v)=>{const e=$(i);if(document.activeElement!==e&&e.value!==v)e.value=v};
@@ -391,9 +461,9 @@ $('csv').onclick=()=>{const c=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;
   downloads.save({filename:'moving-boxes.csv',data:'\ufeff'+[['Box','Type','Room','Name','Status','Fragile','Contents','Notes','Photos'],...all().map(b=>[b.n,b.kind,b.room,b.name,b.status,b.fragile?'Yes':'No',arr(b.items).join('; '),b.notes,arr(b.photos).length])].map(r=>r.map(c).join(',')).join('\r\n')}).catch(e=>{if(e.code!=='declined')toast("The list couldn't be saved here.")})};
 
 /* views */
-function route(){const h=location.hash.slice(1),m=/^box-(\d{1,6})$/.exec(h),v=m&&+m[1]>0?+m[1]:h==='labels'?'labels':h==='boxes'?null:'start';
+function route(){const h=location.hash.slice(1),m=/^box-(\d{1,6})$/.exec(h),v=m&&+m[1]>0?+m[1]:h==='labels'||h==='checkup'?h:h==='boxes'?null:'start';
   if(v!==cur){disarm();$('nrw').hidden=true;$('item').value='';if(document.activeElement)document.activeElement.blur();if($('dlg').open)$('dlg').close();scrollTo(0,0)}
-  if(v==='labels'&&cur!==v&&ready&&!snap.size)$('which').value='blank';cur=v;$('welcome').hidden=v!=='start';$('home').hidden=v!==null;$('labels').hidden=v!=='labels';$('box').hidden=typeof v!=='number';draw()}
+  if(v==='labels'&&cur!==v&&ready&&!snap.size)$('which').value='blank';cur=v;$('welcome').hidden=v!=='start';$('home').hidden=v!==null;$('labels').hidden=v!=='labels';$('checkup').hidden=v!=='checkup';$('box').hidden=typeof v!=='number';draw()}
 addEventListener('hashchange',route);$('q').oninput=drawHome;
 const hot=window.claude&&claude.hot,keep=()=>({h:location.hash,q:$('q').value,i:$('item').value});
 function start(d){if(d.h&&!location.hash)location.hash=d.h;route();if(d.q)$('q').value=d.q;if(d.i)$('item').value=d.i;hot&&hot.snapshot&&hot.snapshot(keep);draw()}
