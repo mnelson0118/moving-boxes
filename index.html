@@ -77,8 +77,7 @@ label.f{display:block;font-weight:600}label.f>*{margin-top:4px;font-weight:400}
   <button class="go" id="new"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>New box</span></button>
   <a href="#labels" id="toLabels"><button tabindex="-1" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 18H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 15h10v5H7z"/></svg><span>Labels</span></button></a></div></header>
  <input id="q" type="search" placeholder="Find an item, room or box number" aria-label="Find an item, room or box number" autocomplete="off">
- <div class="chips" id="stats"></div>
- <div class="chips" id="rooms" style="padding-top:0"></div>
+ <div class="chips" id="rooms"></div>
  <p id="loading">Loading your boxes…</p>
  <div id="empty" hidden>
   <svg viewBox="0 0 330 230" aria-hidden="true"><path d="M30 214h274l-22 12H52z" fill="#000" opacity=".18"/><path d="M40 82l125 24v116L40 194z" fill="#d1495b"/><path d="M165 106l125-24v112l-125 28z" fill="#a93647"/><path d="M40 82l125-26 125 26-125 24z" fill="#5c1f2c"/><path d="M40 82l125 24-34 34L8 108z" fill="#ff7d8a"/><path d="M290 82l-125 24 34 34 123-32z" fill="#e0606e"/><path d="M40 82l125-26-22-32L24 50z" fill="#ee6b78"/><path d="M290 82L165 56l22-32 119 26z" fill="#c24253"/><path d="M58 142l80 17v43l-80-17z" fill="#fff"/><path d="M62 147l40 8.500v17l-40-8.500z" fill="#1f5fa8"/><path d="M108 158l25 5.300v33l-25-5.300z" fill="#20140a"/><path d="M113 164l6 1.300v7l-6-1.300zM122 166l6 1.300v7l-6-1.300zM113 180l6 1.300v7l-6-1.300z" fill="#fff"/></svg>
@@ -232,7 +231,7 @@ const COL=['#d1495b','#3b76c4','#8257c9','#14808f','#b5438a','#2f8a5b','#596186'
 const color=r=>{if(!r)return'#5e5a56';let i=ROOMS.indexOf(r);if(i<0){i=0;for(const c of r)i=(i*31+c.codePointAt(0))%9973}return COL[i%8]};
 const roomOf=b=>b.room||'Room not set',arr=x=>Array.isArray(x)?x:[];
 const sizes={q:{w:3.5,h:5,cols:2,rows:2,x:.5,y:.5,dx:4,dy:5},m:{w:4,h:2,cols:2,rows:5,x:.15625,y:.5,dx:4.1875,dy:2},l:{w:4,h:10/3,cols:2,rows:3,x:.15625,y:.5,dx:4.1875,dy:10/3},h:{w:8.5,h:5.5,cols:1,rows:2,x:0,y:0,dx:0,dy:5.5}};
-let db,assets,downloads,snap=new Map(),pend={},ready=false,cur=null,st='',rm='',picked=new Set(),busy={},shown=null;
+let db,assets,downloads,snap=new Map(),pend={},ready=false,cur=null,rm='',picked=new Set(),busy={},shown=null;
 
 /* data */
 const get=n=>{const s=snap.get(n);return s&&{...s,...pend[n]}};
@@ -279,14 +278,13 @@ function drawStart(){const n=all().length;$('count').hidden=!n;$('count').firstC
 function chips(el,list,val,set){el.innerHTML=list.map(([k,t])=>`<button type="button" data-k="${esc(k)}" aria-pressed="${k===val}">${esc(t)}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.k);draw()}}}
 function drawHome(){
-  const a=all(),q=$('q').value.trim().toLowerCase(),cnt=k=>a.filter(b=>b.status===k).length;
+  const a=all(),q=$('q').value.trim().toLowerCase();
   $('loading').hidden=ready||a.length>0;$('empty').hidden=!(ready&&!a.length);$('csv').hidden=!a.length||!downloads;
-  $('q').hidden=$('stats').hidden=!a.length;
-  chips($('stats'),[['',`All ${a.length}`],...ST.slice(0,2).map(([k,t])=>[k,`${t} ${cnt(k)}`])],st,k=>st=k);
+  $('q').hidden=!a.length;
   const rs=[...new Set(a.map(b=>b.room||''))].sort();if(rm&&rm!=='-'&&!rs.includes(rm))rm='';
   $('rooms').hidden=rs.length<2;chips($('rooms'),[['','All rooms'],...rs.map(r=>[r||'-',r||'Room not set'])],rm,k=>rm=k);
   const words=q.split(/\s+/).filter(Boolean),num=/^#?(\d+)$/.exec(q);
-  const hit=a.filter(b=>(!st||b.status===st)&&(!rm||(b.room||'-')===rm)&&(!q||num&&b.n==num[1]||words.every(w=>[b.name,b.room,b.notes,b.kind,...arr(b.items)].join('\n').toLowerCase().includes(w))));
+  const hit=a.filter(b=>(!rm||(b.room||'-')===rm)&&(!q||num&&b.n==num[1]||words.every(w=>[b.name,b.room,b.notes,b.kind,...arr(b.items)].join('\n').toLowerCase().includes(w))));
   $('none').hidden=!a.length||hit.length>0;
   $('list').innerHTML=hit.map(b=>{const it=arr(b.items),m=q?it.filter(i=>words.some(w=>i.toLowerCase().includes(w))):[],rest=it.filter(i=>!m.includes(i)),t=[...m.map(i=>`<mark>${esc(i)}</mark>`),...rest.map(esc)],p=arr(b.photos)[0],state=(ST.find(x=>x[0]===b.status)||ST[0]);
     return `<a class="box" href="#box-${b.n}" style="--c:${color(b.room)}"><div class="ph">${p?`<img data-ph="${esc(p)}" alt="">`:BOXICON}<span class="num">${b.n}</span></div><div class="info"><p class="room">${esc(roomOf(b))}</p><h2>${esc(b.name||'Box '+b.n)}</h2><p class="items">${t.join(', ')||'Nothing listed yet'}</p><p class="meta"><span class="pill s-${state[0]}">${state[1]}</span><span>${it.length} item${it.length===1?'':'s'}${b.kind==='Tote'?' · Tote':''}</span>${b.fragile?'<span class="tag">Fragile</span>':''}</p></div></a>`}).join('')}
