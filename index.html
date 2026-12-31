@@ -486,17 +486,18 @@ function fit(t,w,h,max){t=String(t);for(let s=max;s>.1;s*=.94){const ls=[''];let
   let c=t;while(c.length>1&&measure(c+'…',.12)>w)c=c.slice(0,-1);return{s:.12,ls:[c===t?c:c+'...']}}
 function qrAt(b,o,X,Y,q){const c=qrcode(0,'M');c.addData(BASE+'#box-'+b.n);c.make();const m=c.getModuleCount(),u=q/m;
   for(let r=0;r<m;r++)for(let i=0;i<m;i++)if(c.isDark(r,i)){let j=i;while(j<m&&c.isDark(r,j))j++;o.rect(X+i*u,Y+r*u,(j-i)*u+.0008,u+.0008,'#000000');i=j}}
-function label(b,z,o){/* deep storage labels are the code and nothing else */
-  if(z===sizes.q||z===sizes.h){const q=Math.min(z.w,z.h)-(z===sizes.h?.9:.4);return qrAt(b,o,(z.w-q)/2,(z.h-q)/2,q)}const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.min(h-2*p-(b.blank?cap*1.5:0),w*.42),L=w-q-3*p,H=(h-2*p)*.52;
+function label(b,z,o){/* deep storage labels are the code, plus a red bar when fragile */
+  const bar=(X,Y,W,H)=>{const fs=Math.min(H*.8,W*.9/measure('FRAGILE',1));o.rect(X,Y,W,H,'#c21d17');o.text('FRAGILE',X+(W-measure('FRAGILE',fs))/2,Y+H/2+fs*.36,fs,'#ffffff')};
+  if(z===sizes.q||z===sizes.h){if(b.fragile){const e=z===sizes.h?.45:.2,H=z===sizes.h?1:1.2,q=Math.min(z.w-2*e,z.h-2*e-H-.25);qrAt(b,o,(z.w-q)/2,e,q);return bar(e,z.h-e-H,z.w-2*e,H)}
+    const q=Math.min(z.w,z.h)-(z===sizes.h?.9:.4);return qrAt(b,o,(z.w-q)/2,(z.h-q)/2,q)}const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.min(h-2*p-(b.blank?cap*1.5:0),w*.42),L=w-q-3*p,H=(h-2*p)*.52;
   const txt=(t,x,y,tw,th,max,c)=>{const f=fit(t,tw,th,max);f.ls.forEach((l,i)=>o.text(l,x,y+f.s*(.86+i*1.08),f.s,c));return f.s*1.08*f.ls.length};
   if(b.blank){o.box(p,p,L,H);o.text('Goes to',p+.08,p+cap*1.3,cap,'#000000')}
   else{o.rect(p,p,L,H,color(b.room));const g=b.family?H*.34:0,R=H-.16-g,f=fit(roomOf(b),L-.24,R,h*.24),th=f.s*1.08*f.ls.length;txt(roomOf(b),p+.12,p+(H-g-th)/2,L-.24,R,h*.24,'#ffffff');
     if(g){o.rect(p+.05,p+H-g,L-.1,g-.05,'#ffffff');const e=fit(b.family,L-.3,g-.09,h*.13),eh=e.s*1.08*e.ls.length;e.ls.forEach((l,i)=>o.text(l,p+(L-measure(l,e.s))/2,p+H-g+(g-.05-eh)/2+e.s*(.86+i*1.08),e.s,'#000000'))}}
   /* the number, then a red fragile bar: along the whole bottom edge on tall labels, beside the number on short ones */
-  const y=p+H+h*.04,nh=h-p-y,num='#'+b.n,tall=nh>L*.5,bar=b.fragile&&tall?nh*.52:0,nb=nh-bar,s=Math.min(h*.2,nb*.98,(b.fragile&&!tall?L*.36:L)/measure(num,1));
-  o.text(num,p,y+nb*.5+s*.36,s,'#000000');
-  if(b.fragile){const rx=tall?p:p+measure(num,s)+.1,rw=tall?w-2*p:L-(rx-p),rh=tall?bar:nh,ry=h-p-rh,fs=Math.min(rh*.8,rw*.9/measure('FRAGILE',1));
-    o.rect(rx,ry,rw,rh,'#c21d17');o.text('FRAGILE',rx+(rw-measure('FRAGILE',fs))/2,ry+rh/2+fs*.36,fs,'#ffffff')}
+  const y=p+H+h*.04,nh=h-p-y,num='#'+b.n,tall=nh>L*.5,bh=b.fragile&&tall?nh*.52:0,nb=nh-bh,s=Math.min(h*.2,nb*.98,(b.fragile&&!tall?L*.36:L)/measure(num,1));
+  o.text(num,b.fragile?p:p+((tall?w-2*p:L)-measure(num,s))/2,y+nb*.5+s*.36,s,'#000000');
+  if(b.fragile){const rx=tall?p:p+measure(num,s)+.1,rw=tall?w-2*p:L-(rx-p),rh=tall?bh:nh;bar(rx,h-p-rh,rw,rh)}
   const X=w-p-q;qrAt(b,o,X,p,q);
   if(!b.blank)return;const t='Scan to set up',cs=Math.min(cap,q/measure(t,1));o.text(t,X+(q-measure(t,cs))/2,p+q+cap*1.35,cs,'#000000')}
 function chosen(){const w=$('which').value,a=all();if(w==='blank'){const f=Math.max(1,Math.min(9999,+$('from').value||1)),c=Math.max(0,Math.min(200,+$('count').value||0));return Array.from({length:c},(_,i)=>({n:f+i,blank:1})).filter(b=>!snap.has(b.n))}
