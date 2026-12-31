@@ -492,7 +492,7 @@ function label(b,z,o){/* deep storage labels are the code and box number, plus a
       X=side?e+q+.3:e,Y=side?e:e+q+.12,W=z.w-e-X,A=z.h-e-Y,H=b.fragile?(side?1.1:.78):0,N=A-H-(H?.1:0),s=Math.min(side?1.3:.8,N*.95,W/measure(num,1));
     qrAt(b,o,e,e,q);o.text(num,X+(W-measure(num,s))/2,Y+N/2+s*.36,s,'#000000');if(H)bar(X,z.h-e-H,W,H);return}
   const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.min(h-2*p-(b.blank?cap*1.5:0),w*.42),L=w-q-3*p,H=(h-2*p)*.52;
-  const txt=(t,x,y,tw,th,max,c)=>{const f=fit(t,tw,th,max);f.ls.forEach((l,i)=>o.text(l,x,y+f.s*(.86+i*1.08),f.s,c));return f.s*1.08*f.ls.length};
+  const txt=(t,x,y,tw,th,max,c)=>{const f=fit(t,tw,th,max);f.ls.forEach((l,i)=>o.text(l,x+(tw-measure(l,f.s))/2,y+f.s*(.86+i*1.08),f.s,c));return f.s*1.08*f.ls.length};
   if(b.blank){o.box(p,p,L,H);o.text('Goes to',p+.08,p+cap*1.3,cap,'#000000')}
   else{o.rect(p,p,L,H,color(b.room));const g=b.family?H*.34:0,R=H-.16-g,f=fit(roomOf(b),L-.24,R,h*.24),th=f.s*1.08*f.ls.length;txt(roomOf(b),p+.12,p+(H-g-th)/2,L-.24,R,h*.24,'#ffffff');
     if(g){o.rect(p+.05,p+H-g,L-.1,g-.05,'#ffffff');const e=fit(b.family,L-.3,g-.09,h*.13),eh=e.s*1.08*e.ls.length;e.ls.forEach((l,i)=>o.text(l,p+(L-measure(l,e.s))/2,p+H-g+(g-.05-eh)/2+e.s*(.86+i*1.08),e.s,'#000000'))}}
