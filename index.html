@@ -78,6 +78,7 @@ label.f{display:block;font-weight:600}label.f>*{margin-top:4px;font-weight:400}
   <a href="#labels" id="toLabels"><button tabindex="-1" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 18H5a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 15h10v5H7z"/></svg><span>Labels</span></button></a></div></header>
  <input id="q" type="search" placeholder="Find an item, room or box number" aria-label="Find an item, room or box number" autocomplete="off">
  <div class="chips" id="rooms"></div>
+ <p id="famrow" hidden><button type="button" id="setfam">Set family on boxes</button></p>
  <p id="loading">Loading your boxes…</p>
  <div id="empty" hidden>
   <svg viewBox="0 0 330 230" aria-hidden="true"><path d="M30 214h274l-22 12H52z" fill="#000" opacity=".18"/><path d="M40 82l125 24v116L40 194z" fill="#d1495b"/><path d="M165 106l125-24v112l-125 28z" fill="#a93647"/><path d="M40 82l125-26 125 26-125 24z" fill="#5c1f2c"/><path d="M40 82l125 24-34 34L8 108z" fill="#ff7d8a"/><path d="M290 82l-125 24 34 34 123-32z" fill="#e0606e"/><path d="M40 82l125-26-22-32L24 50z" fill="#ee6b78"/><path d="M290 82L165 56l22-32 119 26z" fill="#c24253"/><path d="M58 142l80 17v43l-80-17z" fill="#fff"/><path d="M62 147l40 8.500v17l-40-8.500z" fill="#1f5fa8"/><path d="M108 158l25 5.300v33l-25-5.300z" fill="#20140a"/><path d="M113 164l6 1.300v7l-6-1.300zM122 166l6 1.300v7l-6-1.300zM113 180l6 1.300v7l-6-1.300z" fill="#fff"/></svg>
@@ -101,7 +102,7 @@ dialog{border:0;border-radius:8px;background:#0a0d1a;color:#fff;padding:12px;max
 </style>
 <section id="box" hidden>
  <div class="row" style="justify-content:space-between"><a href="#boxes"><button type="button" tabindex="-1">All boxes</button></a><div class="row"><button id="one" type="button">Print label</button><button class="go" id="new3" type="button">New box</button></div></div>
- <div class="top"><span class="num" id="bn"></span><div><h1 id="br"></h1><p id="bf" hidden></p></div></div>
+ <div class="top"><span class="num" id="bn"></span><div><h1 id="br"></h1><button type="button" id="bf" hidden></button></div></div>
  <div id="unset" class="card"><h2 id="uh"></h2><p id="up" style="margin:8px 0 14px"></p><button class="go" id="start">Set up this box</button></div>
  <div class="cols" id="full">
   <div>
@@ -152,6 +153,12 @@ dialog{border:0;border-radius:8px;background:#0a0d1a;color:#fff;padding:12px;max
 </div>
 </main>
 <dialog id="share" aria-label="Sharing" style="width:min(92vw,440px)"><h2 style="margin-bottom:12px">Share or join</h2><div id="sharebody" style="display:grid;gap:12px;margin-bottom:14px"></div><button id="sharex" type="button">Close</button></dialog>
+<dialog id="fam" aria-labelledby="famh"><form><h2 id="famh">Set family on boxes</h2>
+ <label class="f">Family<select id="famsel"></select></label>
+ <label class="f" id="famnw">Family name<input id="famnew" maxlength="40" placeholder="Smith" autocomplete="off"></label>
+ <div class="row" style="gap:8px"><button type="button" data-p="all">All boxes</button><button type="button" data-p="none">No family yet</button><button type="button" data-p="clear">None</button></div>
+ <div id="fampick" role="group" aria-label="Boxes to change"></div>
+ <div class="row"><button class="go" id="famgo"></button><button type="button" id="famx">Cancel</button></div></form></dialog>
 <dialog id="cam" aria-label="Scan a label"><video id="vid" playsinline muted style="display:block;width:min(88vw,520px);max-height:66vh;margin-bottom:12px"></video><p id="camt" style="margin-bottom:10px"></p><div class="row"><button id="camx" type="button">Close</button><label class="file" style="background:#181d35;border-color:#3a4270">Use a photo<input type="file" id="scan" accept="image/*" capture="environment"></label></div></dialog>
 <dialog id="dlg" aria-label="Photo"><img id="big" alt="Photo of the box contents"><div class="row"><button id="dc">Close</button><button id="dr">Remove photo</button></div></dialog>
 <style>#toast{position:fixed;left:16px;right:16px;bottom:18px;margin:auto;max-width:460px;background:#262d52;color:#fff;border:1px solid #454e80;border-radius:8px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;z-index:5}#toast button{background:none;border-color:#fff;color:#fff}</style>
@@ -192,7 +199,9 @@ button svg{width:19px;height:19px;flex:none}
 #box .top{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px}
 #box .top .num{font-size:38px;min-width:66px;height:66px;display:grid;place-items:center;background:var(--c);color:#fff;border-radius:15px;padding:0 10px}
 #box .top h1{font-size:clamp(28px,6vw,40px)}
-#bf{font-size:18px;font-weight:600;color:var(--soft);overflow-wrap:anywhere}
+#bf{font-size:17px;min-height:44px;padding:4px 12px;margin-top:6px;overflow-wrap:anywhere;text-align:left;background:var(--bg)}#famrow{margin:4px 0 14px}
+#fam{background:var(--card);color:var(--ink);border:1px solid var(--line);width:min(94vw,460px);padding:18px}#fam form{display:grid;gap:12px}#fam button:not(.go){background:var(--card);color:var(--ink);border-color:var(--line)}#fam .go{background:var(--btn);color:var(--btnink);border-color:var(--btn)}#fam .go:disabled{opacity:.5}
+#fampick{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 12px}#fampick .chk span{overflow-wrap:anywhere}#fampick .chk input{flex:none}
 .box .fam{font-size:15px;font-weight:700}
 #pics{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}#pics button{border-radius:12px}#pics button:first-child{grid-column:1/-1;aspect-ratio:4/3}
 #items li{min-height:48px}
@@ -286,7 +295,7 @@ function chips(el,list,val,set){el.innerHTML=list.map(([k,t])=>`<button type="bu
 function drawHome(){
   const a=all(),q=$('q').value.trim().toLowerCase();
   $('loading').hidden=ready||a.length>0;$('empty').hidden=!(ready&&!a.length);$('csv').hidden=!a.length||!downloads;
-  $('q').hidden=!a.length;
+  $('q').hidden=$('famrow').hidden=!a.length;
   const rs=[...new Set(a.map(b=>b.room||''))].sort();if(rm&&rm!=='-'&&!rs.includes(rm))rm='';
   $('rooms').hidden=rs.length<2;chips($('rooms'),[['','All rooms'],...rs.map(r=>[r||'-',r||'Room not set'])],rm,k=>rm=k);
   const words=q.split(/\s+/).filter(Boolean),num=/^#?(\d+)$/.exec(q);
@@ -380,7 +389,7 @@ $('ckback').onclick=()=>all().forEach(b=>b.ok&&patch(b.n,{ok:null}));
 const put=(i,v)=>{const e=$(i);if(document.activeElement!==e&&e.value!==v)e.value=v};
 function drawBox(){
   const n=cur,b=get(n);$('bn').textContent=n;$('box').querySelector('.top').style.setProperty('--c',color(b&&b.room));
-  $('br').textContent=b?roomOf(b):'Not set up yet';$('bf').textContent=b&&b.family||'';$('bf').hidden=!(b&&b.family);$('full').hidden=$('one').hidden=$('new3').hidden=!b;$('unset').hidden=!!b;
+  $('br').textContent=b?roomOf(b):'Not set up yet';$('bf').textContent=b&&b.family?`Family: ${b.family}`:'Add family';$('bf').hidden=!b;$('full').hidden=$('one').hidden=$('new3').hidden=!b;$('unset').hidden=!!b;
   if(!b){$('uh').textContent=ready?`Box ${n} is empty so far`:'Opening box '+n+'…';$('up').textContent=ready?'Set it up to choose a room and list what goes in.':'';$('start').hidden=!ready;return}
   $('items').innerHTML=arr(b.items).map((t,i)=>`<li><span>${esc(t)}</span><button type="button" data-i="${i}" aria-label="Remove ${esc(t)}">×</button></li>`).join('')||'<li class="soft"><span>Nothing listed yet.</span></li>';
   const ph=arr(b.photos).join();if($('pics').dataset.k!==n+ph){$('pics').dataset.k=n+ph;$('pics').innerHTML=arr(b.photos).map(p=>`<button type="button" data-p="${esc(p)}" aria-label="Open photo"><img data-ph="${esc(p)}" alt="Contents of box ${n}"></button>`).join('')}
@@ -410,6 +419,25 @@ const setFamily=f=>{const b=get(cur);try{localStorage.family=f}catch{}if(f!==(b.
 $('family').onchange=()=>{const v=$('family').value;$('nfw').hidden=v!=='+new';if(v==='+new'){$('nf').value='';$('nf').focus()}else{$('family').blur();setFamily(v)}};
 $('nf').onchange=()=>{let v=$('nf').value.trim();if(!v)return;v=families().find(f=>f.toLowerCase()===v.toLowerCase())||v;$('nfw').hidden=true;setFamily(v);draw()};
 $('nf').onkeydown=e=>{if(e.key==='Enter')$('nf').blur()};
+$('bf').onclick=()=>{$('family').scrollIntoView({block:'center'});$('family').focus({preventScroll:true});try{$('family').showPicker()}catch{}};
+/* set one family on many boxes; starts with the boxes that have none ticked */
+const famTicks=()=>[...$('fampick').querySelectorAll('input:checked')].map(i=>+i.value);
+function famDraw(){const v=$('famsel').value,k=famTicks().length;$('famnw').hidden=v!=='+new';
+  $('famgo').textContent=k?`${v===''?'Clear family on':'Set'} ${plural(k,'box','boxes')}`:'Tick some boxes';$('famgo').disabled=!k||v==='?'||v==='+new'&&!$('famnew').value.trim()}
+$('setfam').onclick=()=>{const fs=families(),last=lastFamily();
+  $('famsel').innerHTML=(fs.length?'<option value="?">Choose a family…</option>':'')+fs.map(f=>`<option>${esc(f)}</option>`).join('')+'<option value="+new">Add a family…</option>'+(fs.length?'<option value="">No family</option>':'');
+  $('famsel').value=!fs.length?'+new':fs.includes(last)?last:'?';$('famnew').value='';
+  $('fampick').innerHTML=all().map(b=>`<label class="chk"><input type="checkbox" value="${b.n}" ${b.family?'':'checked'}><span>${b.n}. ${esc(b.name||roomOf(b))}<span class="soft" style="font-weight:400"> · ${esc(b.family||'no family')}</span></span></label>`).join('');
+  famDraw();$('fam').showModal();$('fampick').scrollTop=0};
+$('fam').addEventListener('input',famDraw);
+$('famsel').onchange=()=>{famDraw();if($('famsel').value==='+new')$('famnew').focus()};
+$('fam').onclick=e=>{const p=e.target.dataset&&e.target.dataset.p;if(!p)return;$('fampick').querySelectorAll('input').forEach(i=>i.checked=p==='all'||p==='none'&&!(get(+i.value)||{}).family);famDraw()};
+$('famx').onclick=()=>$('fam').close();
+$('fam').querySelector('form').onsubmit=e=>{e.preventDefault();if($('famgo').disabled)return;let f=$('famsel').value;
+  if(f==='+new'){f=$('famnew').value.trim();f=families().find(x=>x.toLowerCase()===f.toLowerCase())||f}
+  const old=famTicks().map(get).filter(b=>b&&(b.family||'')!==f).map(b=>[b.n,b.family||'',!!b.printed]);try{localStorage.family=f}catch{}$('fam').close();
+  old.forEach(([n])=>patch(n,{family:f,printed:!!get(n).pre}));
+  toast(!old.length?'Those boxes already have that family':f?`${plural(old.length,'box','boxes')} set to ${f}`:`Family cleared on ${plural(old.length,'box','boxes')}`,old.length?()=>old.forEach(([n,family,printed])=>get(n)&&patch(n,{family,printed})):null)};
 $('name').oninput=()=>patch(cur,{name:$('name').value},600);
 $('notes').oninput=()=>patch(cur,{notes:$('notes').value},600);
 $('kind').onchange=()=>patch(cur,{kind:$('kind').value,printed:!!get(cur).pre});
@@ -502,7 +530,7 @@ $('csv').onclick=()=>{const c=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;
 
 /* views */
 function route(){const h=location.hash.slice(1),m=/^box-(\d{1,6})$/.exec(h),v=m&&+m[1]>0?+m[1]:h==='labels'||h==='checkup'?h:h==='boxes'?null:'start';
-  if(v!==cur){disarm();$('nrw').hidden=$('nfw').hidden=true;$('item').value='';if(document.activeElement)document.activeElement.blur();if($('dlg').open)$('dlg').close();scrollTo(0,0)}
+  if(v!==cur){disarm();$('nrw').hidden=$('nfw').hidden=true;$('item').value='';if(document.activeElement)document.activeElement.blur();if($('dlg').open)$('dlg').close();if($('fam').open)$('fam').close();scrollTo(0,0)}
   if(v==='labels'&&cur!==v&&ready&&!snap.size)$('which').value='blank';cur=v;$('welcome').hidden=v!=='start';$('home').hidden=v!==null;$('labels').hidden=v!=='labels';$('checkup').hidden=v!=='checkup';$('box').hidden=typeof v!=='number';draw()}
 addEventListener('hashchange',route);$('q').oninput=drawHome;
 const hot=window.claude&&claude.hot,keep=()=>({h:location.hash,q:$('q').value,i:$('item').value});
