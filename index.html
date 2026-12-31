@@ -486,10 +486,12 @@ function fit(t,w,h,max){t=String(t);for(let s=max;s>.1;s*=.94){const ls=[''];let
   let c=t;while(c.length>1&&measure(c+'…',.12)>w)c=c.slice(0,-1);return{s:.12,ls:[c===t?c:c+'...']}}
 function qrAt(b,o,X,Y,q){const c=qrcode(0,'M');c.addData(BASE+'#box-'+b.n);c.make();const m=c.getModuleCount(),u=q/m;
   for(let r=0;r<m;r++)for(let i=0;i<m;i++)if(c.isDark(r,i)){let j=i;while(j<m&&c.isDark(r,j))j++;o.rect(X+i*u,Y+r*u,(j-i)*u+.0008,u+.0008,'#000000');i=j}}
-function label(b,z,o){/* deep storage labels are the code, plus a red bar when fragile */
+function label(b,z,o){/* deep storage labels are the code and box number, plus a red bar when fragile */
   const bar=(X,Y,W,H)=>{const fs=Math.min(H*.8,W*.9/measure('FRAGILE',1));o.rect(X,Y,W,H,'#c21d17');o.text('FRAGILE',X+(W-measure('FRAGILE',fs))/2,Y+H/2+fs*.36,fs,'#ffffff')};
-  if(z===sizes.q||z===sizes.h){if(b.fragile){const e=z===sizes.h?.45:.2,H=z===sizes.h?1:1.2,q=Math.min(z.w-2*e,z.h-2*e-H-.25);qrAt(b,o,(z.w-q)/2,e,q);return bar(e,z.h-e-H,z.w-2*e,H)}
-    const q=Math.min(z.w,z.h)-(z===sizes.h?.9:.4);return qrAt(b,o,(z.w-q)/2,(z.h-q)/2,q)}const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.min(h-2*p-(b.blank?cap*1.5:0),w*.42),L=w-q-3*p,H=(h-2*p)*.52;
+  if(z===sizes.q||z===sizes.h){const side=z===sizes.h,e=side?.45:.2,q=Math.min(z.w,z.h)-2*e,num='#'+b.n,
+      X=side?e+q+.3:e,Y=side?e:e+q+.12,W=z.w-e-X,A=z.h-e-Y,H=b.fragile?(side?1.1:.78):0,N=A-H-(H?.1:0),s=Math.min(side?1.3:.8,N*.95,W/measure(num,1));
+    qrAt(b,o,e,e,q);o.text(num,X+(W-measure(num,s))/2,Y+N/2+s*.36,s,'#000000');if(H)bar(X,z.h-e-H,W,H);return}
+  const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.min(h-2*p-(b.blank?cap*1.5:0),w*.42),L=w-q-3*p,H=(h-2*p)*.52;
   const txt=(t,x,y,tw,th,max,c)=>{const f=fit(t,tw,th,max);f.ls.forEach((l,i)=>o.text(l,x,y+f.s*(.86+i*1.08),f.s,c));return f.s*1.08*f.ls.length};
   if(b.blank){o.box(p,p,L,H);o.text('Goes to',p+.08,p+cap*1.3,cap,'#000000')}
   else{o.rect(p,p,L,H,color(b.room));const g=b.family?H*.34:0,R=H-.16-g,f=fit(roomOf(b),L-.24,R,h*.24),th=f.s*1.08*f.ls.length;txt(roomOf(b),p+.12,p+(H-g-th)/2,L-.24,R,h*.24,'#ffffff');
