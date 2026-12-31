@@ -463,11 +463,12 @@ function label(b,z,o){/* deep storage labels are the code and nothing else */
   const txt=(t,x,y,tw,th,max,c)=>{const f=fit(t,tw,th,max);f.ls.forEach((l,i)=>o.text(l,x,y+f.s*(.86+i*1.08),f.s,c));return f.s*1.08*f.ls.length};
   if(b.blank){o.box(p,p,L,H);o.text('Goes to',p+.08,p+cap*1.3,cap,'#000000')}
   else{o.rect(p,p,L,H,color(b.room));const g=b.family?H*.34:0,R=H-.16-g,f=fit(roomOf(b),L-.24,R,h*.24),th=f.s*1.08*f.ls.length;txt(roomOf(b),p+.12,p+(H-g-th)/2,L-.24,R,h*.24,'#ffffff');
-    if(g){o.rect(p+.05,p+H-g,L-.1,g-.05,'#ffffff');const e=fit(b.family,L-.3,g-.09,h*.13),eh=e.s*1.08*e.ls.length;txt(b.family,p+.13,p+H-g+(g-.05-eh)/2,L-.3,g-.09,h*.13,'#000000')}}
-  const y=p+H+h*.04,nh=h-p-y,num='#'+b.n,ns=nh*.98,nw=Math.min(measure(num,ns),b.blank||b.fragile?L*.52:L),s=Math.min(ns,ns*nw/measure(num,ns));
-  o.text(num,p,y+nh*.5+s*.36,s,'#000000');
-  const rx=p+nw+.12,rw=L-nw-.12;
-  if(b.fragile){const fs=Math.min(h*.1,rw/measure('FRAGILE',1)*.86),fy=y+nh/2+fs*.75;o.rect(rx,fy-fs*1.5,Math.min(rw,measure('FRAGILE',fs)+fs*.6),fs*1.5,'#c21d17');o.text('FRAGILE',rx+fs*.3,fy-fs*.39,fs,'#ffffff')}
+    if(g){o.rect(p+.05,p+H-g,L-.1,g-.05,'#ffffff');const e=fit(b.family,L-.3,g-.09,h*.13),eh=e.s*1.08*e.ls.length;e.ls.forEach((l,i)=>o.text(l,p+(L-measure(l,e.s))/2,p+H-g+(g-.05-eh)/2+e.s*(.86+i*1.08),e.s,'#000000'))}}
+  /* the number, then a red fragile bar: along the whole bottom edge on tall labels, beside the number on short ones */
+  const y=p+H+h*.04,nh=h-p-y,num='#'+b.n,tall=nh>L*.5,bar=b.fragile&&tall?nh*.52:0,nb=nh-bar,s=Math.min(h*.2,nb*.98,(b.fragile&&!tall?L*.36:L)/measure(num,1));
+  o.text(num,p,y+nb*.5+s*.36,s,'#000000');
+  if(b.fragile){const rx=tall?p:p+measure(num,s)+.1,rw=tall?w-2*p:L-(rx-p),rh=tall?bar:nh,ry=h-p-rh,fs=Math.min(rh*.8,rw*.9/measure('FRAGILE',1));
+    o.rect(rx,ry,rw,rh,'#c21d17');o.text('FRAGILE',rx+(rw-measure('FRAGILE',fs))/2,ry+rh/2+fs*.36,fs,'#ffffff')}
   const X=w-p-q;qrAt(b,o,X,p,q);
   if(!b.blank)return;const t='Scan to set up',cs=Math.min(cap,q/measure(t,1));o.text(t,X+(q-measure(t,cs))/2,p+q+cap*1.35,cs,'#000000')}
 function chosen(){const w=$('which').value,a=all();if(w==='blank'){const f=Math.max(1,Math.min(9999,+$('from').value||1)),c=Math.max(0,Math.min(200,+$('count').value||0));return Array.from({length:c},(_,i)=>({n:f+i,blank:1})).filter(b=>!snap.has(b.n))}
