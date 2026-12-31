@@ -53,9 +53,9 @@ label.f{display:block;font-weight:600}label.f>*{margin-top:4px;font-weight:400}
 <section id="welcome" hidden>
  <img src="icon-192.png" alt="" width="104" height="104">
  <h1>Shelf Life</h1><p class="soft">Know what's in every box.</p>
- <div class="card" id="count"><b></b><span></span></div>
+ <a class="card" id="count" href="#boxes"><b></b><span></span></a>
  <input type="search" id="q0" placeholder="Find an item…" aria-label="Find an item" autocomplete="off">
- <div class="acts"><button class="go" type="button" id="live0">Scan a label</button><button type="button" id="new0">New box</button><a href="#boxes"><button type="button" tabindex="-1">All boxes</button></a></div>
+ <div class="acts"><button type="button" id="new0">New Box</button><button class="go" type="button" id="live0">Scan Label</button><a href="#boxes"><button type="button" tabindex="-1">All Boxes</button></a></div>
 </section>
 <section id="home" hidden>
  <header><h1><a href="#" style="color:inherit;text-decoration:none" aria-label="Shelf Life, back to the front page">Shelf Life</a></h1>
@@ -196,9 +196,9 @@ button svg{width:19px;height:19px;flex:none}
 </style>
 <style>#kinds{display:grid;grid-template-columns:1fr 1fr;padding:4px;min-height:0}#kinds button{width:100%;margin:0;white-space:nowrap}#kinds button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}</style>
 <style>#share{background:var(--card);color:var(--ink);border:1px solid var(--line)}#share button:not(.go){background:var(--card);color:var(--ink);border-color:var(--line)}#joincode{color:var(--ink);background:var(--bg)}#code{font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-align:center}#joincode{text-transform:uppercase;font-size:22px;text-align:center}#sharebody h3{margin:0}#code.err{font:inherit;text-align:left}</style>
-<style>#welcome{max-width:420px;margin:auto;min-height:calc(100dvh - 190px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}#welcome[hidden],#count[hidden]{display:none}
-#welcome img{border-radius:24px;margin-top:24px}#welcome h1{font-size:52px;margin-top:12px}#count{width:100%;margin:18px 0 0;padding:12px}#count b{display:block;font-size:40px;line-height:1.1}#count span{color:var(--soft)}
-#q0{margin-top:14px;min-height:56px;border-radius:14px;font-size:19px}#welcome .acts{width:100%;margin-top:auto;padding-top:24px;display:grid;gap:12px}#welcome .acts a{display:grid;text-decoration:none}#welcome .acts button{width:100%;min-height:58px;font-size:20px;font-weight:600}</style>
+<style>#welcome{max-width:420px;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}#welcome[hidden],#count[hidden]{display:none}
+#welcome img{border-radius:24px;margin-top:24px}#welcome h1{font-size:52px;margin-top:12px}#count{display:block;box-sizing:border-box;width:100%;margin:18px 0 0;padding:12px;color:inherit;text-decoration:none}#count:active{transform:scale(.98)}#count b{display:block;font-size:40px;line-height:1.1}#count span{color:var(--soft)}
+#q0{margin-top:14px;min-height:56px;border-radius:14px;font-size:19px}#welcome .acts{width:100%;padding-top:24px;display:grid;gap:12px}#welcome .acts a{display:grid;text-decoration:none}#welcome .acts button{width:100%;min-height:58px;font-size:20px;font-weight:600}</style>
 <script src="qrcode.js"></script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
