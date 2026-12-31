@@ -101,13 +101,15 @@ dialog{border:0;border-radius:8px;background:#0a0d1a;color:#fff;padding:12px;max
 </style>
 <section id="box" hidden>
  <div class="row" style="justify-content:space-between"><a href="#boxes"><button type="button" tabindex="-1">All boxes</button></a><div class="row"><button id="one" type="button">Print label</button><button class="go" id="new3" type="button">New box</button></div></div>
- <div class="top"><span class="num" id="bn"></span><h1 id="br"></h1></div>
+ <div class="top"><span class="num" id="bn"></span><div><h1 id="br"></h1><p id="bf" hidden></p></div></div>
  <div id="unset" class="card"><h2 id="uh"></h2><p id="up" style="margin:8px 0 14px"></p><button class="go" id="start">Set up this box</button></div>
  <div class="cols" id="full">
   <div>
    <div class="card det">
     <label class="f">Goes to<select id="room"></select></label>
     <label class="f" id="nrw" hidden>New room name<input id="nr" maxlength="40" enterkeyhint="done"></label>
+    <label class="f">Family<select id="family"></select></label>
+    <label class="f" id="nfw" hidden>Family name<input id="nf" maxlength="40" placeholder="Smith" autocomplete="off" enterkeyhint="done"></label>
    </div>
    <div class="card" id="ccard"><h2>Contents</h2>
     <form id="addf" class="row" style="flex-wrap:nowrap;margin-top:12px"><input id="item" placeholder="Add items, separated by commas" aria-label="Add items, separated by commas" autocomplete="off" enterkeyhint="done"><button class="go">Add</button></form>
@@ -190,6 +192,8 @@ button svg{width:19px;height:19px;flex:none}
 #box .top{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px}
 #box .top .num{font-size:38px;min-width:66px;height:66px;display:grid;place-items:center;background:var(--c);color:#fff;border-radius:15px;padding:0 10px}
 #box .top h1{font-size:clamp(28px,6vw,40px)}
+#bf{font-size:18px;font-weight:600;color:var(--soft);overflow-wrap:anywhere}
+.box .fam{font-size:15px;font-weight:700}
 #pics{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}#pics button{border-radius:12px}#pics button:first-child{grid-column:1/-1;aspect-ratio:4/3}
 #items li{min-height:48px}
 .seg{gap:0;background:var(--bg);border-radius:12px;padding:4px}.seg button{border:0;background:transparent;border-radius:9px}
@@ -260,10 +264,12 @@ async function make(n,any){
     const a=await retry(()=>ref(n).acquire({holder:me,ttlMs:8000}));
     if(a.acquired){const s=await ref(n).get();
       if(!s.exists||!s.data().n){
-        const b={n,room:any&&from&&from.room||'',name:'',kind:'Box',items:[],photos:[],notes:'',fragile:false,status:'packing',printed:!any,pre:!any,created:Date.now()};
+        const b={n,room:any&&from&&from.room||'',family:lastFamily(),name:'',kind:'Box',items:[],photos:[],notes:'',fragile:false,status:'packing',printed:!any,pre:!any,created:Date.now()};
         await ref(n).set(b);snap.set(n,b);location.hash='box-'+n;route();return}}
     if(!any){route();return}}
   }catch(e){fail(e)}}
+const families=()=>[...new Set(all().map(b=>b.family).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+const lastFamily=()=>{try{return localStorage.family||''}catch{return''}};
 const next=()=>Math.max(0,...snap.keys())+1;
 
 /* toast */
@@ -284,10 +290,10 @@ function drawHome(){
   const rs=[...new Set(a.map(b=>b.room||''))].sort();if(rm&&rm!=='-'&&!rs.includes(rm))rm='';
   $('rooms').hidden=rs.length<2;chips($('rooms'),[['','All rooms'],...rs.map(r=>[r||'-',r||'Room not set'])],rm,k=>rm=k);
   const words=q.split(/\s+/).filter(Boolean),num=/^#?(\d+)$/.exec(q);
-  const hit=a.filter(b=>(!rm||(b.room||'-')===rm)&&(!q||num&&b.n==num[1]||words.every(w=>[b.name,b.room,b.notes,b.kind,...arr(b.items)].join('\n').toLowerCase().includes(w))));
+  const hit=a.filter(b=>(!rm||(b.room||'-')===rm)&&(!q||num&&b.n==num[1]||words.every(w=>[b.name,b.room,b.family,b.notes,b.kind,...arr(b.items)].join('\n').toLowerCase().includes(w))));
   $('none').hidden=!a.length||hit.length>0;
   $('list').innerHTML=hit.map(b=>{const it=arr(b.items),m=q?it.filter(i=>words.some(w=>i.toLowerCase().includes(w))):[],rest=it.filter(i=>!m.includes(i)),t=[...m.map(i=>`<mark>${esc(i)}</mark>`),...rest.map(esc)],p=arr(b.photos)[0],state=(ST.find(x=>x[0]===b.status)||ST[0]);
-    return `<a class="box" href="#box-${b.n}" style="--c:${color(b.room)}"><div class="ph">${p?`<img data-ph="${esc(p)}" alt="">`:BOXICON}<span class="num">${b.n}</span></div><div class="info"><p class="room">${esc(roomOf(b))}</p><h2>${esc(b.name||'Box '+b.n)}</h2><p class="items">${t.join(', ')||'Nothing listed yet'}</p><p class="meta"><span class="pill s-${state[0]}">${state[1]}</span><span>${it.length} item${it.length===1?'':'s'}${b.kind==='Tote'?' · Tote':''}</span>${b.fragile?'<span class="tag">Fragile</span>':''}</p></div></a>`}).join('')}
+    return `<a class="box" href="#box-${b.n}" style="--c:${color(b.room)}"><div class="ph">${p?`<img data-ph="${esc(p)}" alt="">`:BOXICON}<span class="num">${b.n}</span></div><div class="info"><p class="room">${esc(roomOf(b))}</p><h2>${esc(b.name||'Box '+b.n)}</h2>${b.family?`<p class="fam">${esc(b.family)}</p>`:''}<p class="items">${t.join(', ')||'Nothing listed yet'}</p><p class="meta"><span class="pill s-${state[0]}">${state[1]}</span><span>${it.length} item${it.length===1?'':'s'}${b.kind==='Tote'?' · Tote':''}</span>${b.fragile?'<span class="tag">Fragile</span>':''}</p></div></a>`}).join('')}
 const BOXICON='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 7.500 12 3l9 4.500v9L12 21l-9-4.500zM3 7.500l9 4.500 9-4.500M12 12v9M7.500 5.200l9 4.600"/></svg>';
 
 /* storage checkup: suggestions worked out on this device from the words in each box's list.
@@ -312,15 +318,17 @@ const few=a=>a.slice(0,4).join(', ')+(a.length>4?` and ${a.length-4} more`:'');
 function checkup(){
   const bs=all().filter(b=>b.status!=='unpacked'),out=[];
   const pickBy=(ok,yes,no)=>bs.filter(ok).map(b=>[b,arr(b.items).filter(i=>yes.test(i)&&!(no&&no.test(i)))]).filter(x=>x[1].length);
-  const add=(key,title,text,hits,moves,whole)=>{const left=hits.filter(([b,h])=>{const s=seen(b,key);return h.some(i=>!s.includes(i))});if(left.length)out.push({key,title,text,hits:whole?hits:left,moves,whole})};
-  for(const [key,name,verb,re] of TOPICS){
-    const hits=pickBy(()=>true,re);if(hits.length<2)continue;
+  const add=(key,title,text,hits,moves,whole,k=key)=>{const left=hits.filter(([b,h])=>{const s=seen(b,k);return h.some(i=>!s.includes(i))});if(left.length)out.push({key,k,title,text,hits:whole?hits:left,moves,whole})};
+  const fams=[...new Set(bs.map(b=>b.family||''))].sort();
+  for(const [k,name,verb,re] of TOPICS)for(const [fi,fam] of fams.entries()){
+    const key=fi?k+'~'+fi:k,whose=fams.length>1?` (${fam||'no family set'})`:'';
+    const hits=pickBy(b=>(b.family||'')===fam,re);if(hits.length<2)continue;
     const homes=hits.filter(([b,h])=>h.length*2>=b.items.length).map(x=>x[0]);
-    if(!homes.length){add(key,`${name} ${verb} in ${hits.length} boxes`,'Keeping them together makes them easier to find. Pick one box if there is room.',hits,null,true);continue}
+    if(!homes.length){add(key,`${name} ${verb} in ${hits.length} boxes${whose}`,'Keeping them together makes them easier to find. Pick one box if there is room.',hits,null,true,k);continue}
     const words=i=>i.toLowerCase().replace(new RegExp(re.source,'gi'),' ').split(/[^a-z0-9]+/).filter(w=>w.length>2).map(w=>w.replace(/s$/,''));
     const score=(i,b)=>{const n=words(b.name||''),t=new Set(arr(b.items).flatMap(words));return words(i).reduce((s,w)=>s+(n.includes(w)?2:0)+(t.has(w)?1:0),0)+b.items.filter(x=>re.test(x)).length/1000};
     const moves=hits.filter(([b])=>!homes.includes(b)).flatMap(([b,h])=>h.map(item=>({item,from:b,to:homes.reduce((x,y)=>score(item,y)>score(item,x)?y:x)})));
-    if(moves.length)add(key,`${name} ${verb} spread over ${hits.length} boxes`,`Move ${plural(moves.length,'thing')} and it's down to ${plural(homes.length,'box','boxes')}, if there's room. Tap Moved after each one and both lists update.`,hits,moves,true)}
+    if(moves.length)add(key,`${name} ${verb} spread over ${hits.length} boxes${whose}`,`Move ${plural(moves.length,'thing')} and it's down to ${plural(homes.length,'box','boxes')}, if there's room. Tap Moved after each one and both lists update.`,hits,moves,true,k)}
   add('dry','Keep these somewhere cool and dry','These boxes go to places that can get hot or damp, which can ruin things like this over the years.',pickBy(b=>HOT.test(b.room||''),DRY,NOTDRY));
   add('batteries','Check the old batteries','Batteries can swell or leak in storage. Take out the ones you can, and look over the rest about once a year.',pickBy(()=>true,BATT,NOTBATT));
   add('fragile','These may need a fragile mark','They look breakable, but the box is not marked fragile.',pickBy(b=>!b.fragile,FRAG,NOTFRAG));
@@ -354,12 +362,12 @@ const undoing=(n,d)=>{const b=get(n);if(!b||!arr(b.did).some(e=>e.at===d.at&&e.h
   else patch(n,{did:unlog(b,d.at,d.how),...(d.how==='fragile'?{fragile:false,printed:!!b.pre}:{})})};
 let ckT=0;
 function finish(f,rows){const made=[];const put=(n,d)=>{const b=get(n);if(!b)return;ckT=Math.max(Date.now(),ckT+1);const e={...d,at:ckT};made.push([n,e]);return{did:[...arr(b.did),e]}};
-  if(f.moves)for(const m of rows){if(!arr((get(m.from.n)||{}).items).includes(m.item)||!get(m.to.n))continue;const l=put(m.to.n,{k:f.key,how:'moved',i:[m.item],from:m.from.n});shift(m.from.n,m.to.n,m.item,()=>[l,{}])}
-  else for(const [b,h] of rows){const fr=f.key==='fragile',l=put(b.n,{k:f.key,how:fr?'fragile':'done',i:h});l&&patch(b.n,{...l,...(fr?{fragile:true,printed:!!b.pre}:{})})}
+  if(f.moves)for(const m of rows){if(!arr((get(m.from.n)||{}).items).includes(m.item)||!get(m.to.n))continue;const l=put(m.to.n,{k:f.k,how:'moved',i:[m.item],from:m.from.n});shift(m.from.n,m.to.n,m.item,()=>[l,{}])}
+  else for(const [b,h] of rows){const fr=f.key==='fragile',l=put(b.n,{k:f.k,how:fr?'fragile':'done',i:h});l&&patch(b.n,{...l,...(fr?{fragile:true,printed:!!b.pre}:{})})}
   if(made.length)toast(f.moves&&made.length===1?`${made[0][1].i[0]} is now in box ${made[0][0]}`:f.moves?`${made.length} things moved`:f.key==='fragile'?'Marked fragile':'Marked done',()=>made.reverse().forEach(([n,e])=>undoing(n,e)))}
 $('cklist').onclick=e=>{const t=e.target.closest('button');if(!t)return;const f=checkup().find(x=>x.key===t.dataset.k),act=t.dataset.a;if(!f)return;
   if(act==='open'){ckOpen=ckOpen===f.key?null:f.key;drawCheckup()}
-  else if(act==='hide'){const old=f.hits.map(([b])=>[b.n,b.ok||null]);f.hits.forEach(([b,h])=>patch(b.n,{ok:{...b.ok,[f.key]:h}}));
+  else if(act==='hide'){const old=f.hits.map(([b])=>[b.n,b.ok||null]);f.hits.forEach(([b,h])=>patch(b.n,{ok:{...b.ok,[f.k]:h}}));
     toast('Suggestion hidden',()=>old.forEach(([n,ok])=>get(n)&&patch(n,{ok})))}
   else if(act==='all')finish(f,f.moves||f.hits);
   else if(act==='one')finish(f,f.hits.filter(([b])=>b.n===+t.dataset.n));
@@ -372,7 +380,7 @@ $('ckback').onclick=()=>all().forEach(b=>b.ok&&patch(b.n,{ok:null}));
 const put=(i,v)=>{const e=$(i);if(document.activeElement!==e&&e.value!==v)e.value=v};
 function drawBox(){
   const n=cur,b=get(n);$('bn').textContent=n;$('box').querySelector('.top').style.setProperty('--c',color(b&&b.room));
-  $('br').textContent=b?roomOf(b):'Not set up yet';$('full').hidden=$('one').hidden=$('new3').hidden=!b;$('unset').hidden=!!b;
+  $('br').textContent=b?roomOf(b):'Not set up yet';$('bf').textContent=b&&b.family||'';$('bf').hidden=!(b&&b.family);$('full').hidden=$('one').hidden=$('new3').hidden=!b;$('unset').hidden=!!b;
   if(!b){$('uh').textContent=ready?`Box ${n} is empty so far`:'Opening box '+n+'…';$('up').textContent=ready?'Set it up to choose a room and list what goes in.':'';$('start').hidden=!ready;return}
   $('items').innerHTML=arr(b.items).map((t,i)=>`<li><span>${esc(t)}</span><button type="button" data-i="${i}" aria-label="Remove ${esc(t)}">×</button></li>`).join('')||'<li class="soft"><span>Nothing listed yet.</span></li>';
   const ph=arr(b.photos).join();if($('pics').dataset.k!==n+ph){$('pics').dataset.k=n+ph;$('pics').innerHTML=arr(b.photos).map(p=>`<button type="button" data-p="${esc(p)}" aria-label="Open photo"><img data-ph="${esc(p)}" alt="Contents of box ${n}"></button>`).join('')}
@@ -380,6 +388,7 @@ function drawBox(){
   $('seg').innerHTML=ST.map(([k,t])=>`<button type="button" data-k="${k}" aria-pressed="${k===b.status}">${t}</button>`).join('');
   if(document.activeElement!==$('room')){const rs=[...new Set([...ROOMS,...all().map(x=>x.room).filter(Boolean)])];
     $('room').innerHTML='<option value="">Room not set</option>'+rs.map(r=>`<option>${esc(r)}</option>`).join('')+'<option value="+new">Add a room…</option>';$('room').value=$('nrw').hidden?b.room||'':'+new'}
+  if(document.activeElement!==$('family')){$('family').innerHTML='<option value="">No family set</option>'+families().map(f=>`<option>${esc(f)}</option>`).join('')+'<option value="+new">Add a family…</option>';$('family').value=$('nfw').hidden?b.family||'':'+new'}
   put('name',b.name||'');put('kind',b.kind||'Box');put('notes',b.notes||'');$('fragile').checked=!!b.fragile}
 $('start').onclick=()=>create(cur);
 $('new3').onclick=$('new4').onclick=()=>{if($('item').value.trim()&&get(cur))$('addf').requestSubmit();create(next(),true)};
@@ -396,6 +405,11 @@ const setRoom=r=>{const b=get(cur);if(r!==b.room)patch(cur,{room:r,printed:!!b.p
 $('room').onchange=()=>{const v=$('room').value;$('nrw').hidden=v!=='+new';if(v==='+new'){$('nr').value='';$('nr').focus()}else{$('room').blur();setRoom(v)}};
 $('nr').onchange=()=>{let v=$('nr').value.trim();if(!v)return;v=[...ROOMS,...all().map(b=>b.room)].find(r=>r&&r.toLowerCase()===v.toLowerCase())||v;$('nrw').hidden=true;setRoom(v);draw()};
 $('nr').onkeydown=e=>{if(e.key==='Enter')$('nr').blur()};
+/* whose box it is; new boxes made on this device start with the family chosen here last */
+const setFamily=f=>{const b=get(cur);try{localStorage.family=f}catch{}if(f!==(b.family||''))patch(cur,{family:f,printed:!!b.pre})};
+$('family').onchange=()=>{const v=$('family').value;$('nfw').hidden=v!=='+new';if(v==='+new'){$('nf').value='';$('nf').focus()}else{$('family').blur();setFamily(v)}};
+$('nf').onchange=()=>{let v=$('nf').value.trim();if(!v)return;v=families().find(f=>f.toLowerCase()===v.toLowerCase())||v;$('nfw').hidden=true;setFamily(v);draw()};
+$('nf').onkeydown=e=>{if(e.key==='Enter')$('nf').blur()};
 $('name').oninput=()=>patch(cur,{name:$('name').value,printed:!!get(cur).pre},600);
 $('notes').oninput=()=>patch(cur,{notes:$('notes').value},600);
 $('kind').onchange=()=>patch(cur,{kind:$('kind').value,printed:!!get(cur).pre});
@@ -448,7 +462,8 @@ function label(b,z,o){/* deep storage labels are the code and nothing else */
   if(z===sizes.q||z===sizes.h){const q=Math.min(z.w,z.h)-(z===sizes.h?.9:.4);return qrAt(b,o,(z.w-q)/2,(z.h-q)/2,q)}const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.min(h-2*p-cap*1.5,w*.42),L=w-q-3*p,H=(h-2*p)*.52;
   const txt=(t,x,y,tw,th,max,c)=>{const f=fit(t,tw,th,max);f.ls.forEach((l,i)=>o.text(l,x,y+f.s*(.86+i*1.08),f.s,c));return f.s*1.08*f.ls.length};
   if(b.blank){o.box(p,p,L,H);o.text('Goes to',p+.08,p+cap*1.3,cap,'#000000')}
-  else{o.rect(p,p,L,H,color(b.room));const f=fit(roomOf(b),L-.24,H-.16,h*.24),th=f.s*1.08*f.ls.length;txt(roomOf(b),p+.12,p+(H-th)/2,L-.24,H-.16,h*.24,'#ffffff')}
+  else{o.rect(p,p,L,H,color(b.room));const g=b.family?H*.34:0,R=H-.16-g,f=fit(roomOf(b),L-.24,R,h*.24),th=f.s*1.08*f.ls.length;txt(roomOf(b),p+.12,p+(H-g-th)/2,L-.24,R,h*.24,'#ffffff');
+    if(g){o.rect(p+.05,p+H-g,L-.1,g-.05,'#ffffff');const e=fit(b.family,L-.3,g-.09,h*.13),eh=e.s*1.08*e.ls.length;txt(b.family,p+.13,p+H-g+(g-.05-eh)/2,L-.3,g-.09,h*.13,'#000000')}}
   const y=p+H+h*.04,nh=h-p-y,num='#'+b.n,ns=nh*.98,nw=Math.min(measure(num,ns),L*.52),s=Math.min(ns,ns*nw/measure(num,ns));
   o.text(num,p,y+nh*.5+s*.36,s,'#000000');
   const rx=p+nw+.12,rw=L-nw-.12;if(b.name)txt(b.name,rx,y,rw,nh*(b.fragile?.55:.95),h*.1,'#000000');
@@ -458,7 +473,7 @@ function label(b,z,o){/* deep storage labels are the code and nothing else */
 function chosen(){const w=$('which').value,a=all();if(w==='blank'){const f=Math.max(1,Math.min(9999,+$('from').value||1)),c=Math.max(0,Math.min(200,+$('count').value||0));return Array.from({length:c},(_,i)=>({n:f+i,blank:1})).filter(b=>!snap.has(b.n))}
   return w==='all'?a:w==='new'?a.filter(b=>!b.printed):a.filter(b=>picked.has(b.n))}
 function drawLabels(){const w=$('which').value,a=all(),z=sizes[$('size').value];$('pick').hidden=w!=='pick';$('blank').hidden=w!=='blank';if(!$('from').value&&document.activeElement!==$('from')&&ready)$('from').value=next();
-  if(w==='pick'&&!$('pick').contains(document.activeElement))$('pick').innerHTML=a.map(b=>`<label class="chk"><input type="checkbox" value="${b.n}" ${picked.has(b.n)?'checked':''}><span>${b.n}. ${esc(roomOf(b))}${b.name?', '+esc(b.name):''}</span></label>`).join('')||'<p>No boxes yet.</p>';
+  if(w==='pick'&&!$('pick').contains(document.activeElement))$('pick').innerHTML=a.map(b=>`<label class="chk"><input type="checkbox" value="${b.n}" ${picked.has(b.n)?'checked':''}><span>${b.n}. ${esc(roomOf(b))}${b.family?', '+esc(b.family):''}${b.name?', '+esc(b.name):''}</span></label>`).join('')||'<p>No boxes yet.</p>';
   const c=chosen(),b=c[0]||{n:1,blank:1};let s='';
   label(b,z,{rect:(x,y,w,h,f)=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`,box:(x,y,w,h)=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#000" stroke-width=".015"/>`,text:(t,x,y,z,f)=>s+=`<text x="${x}" y="${y}" font-size="${z}" fill="${f}" font-weight="700" font-family="Helvetica,Arial,sans-serif">${esc(t)}</text>`});
   $('prev').setAttribute('viewBox',`0 0 ${z.w} ${z.h}`);$('prev').innerHTML=s;
@@ -482,11 +497,11 @@ $('pdf').onclick=async()=>{const c=chosen();if(!c.length)return;const t=$('pdf')
   catch(e){if(!e||e.code!=='declined')toast("The PDF couldn't be made. Try again.")}
   t.textContent='Make PDF';drawLabels()};
 $('csv').onclick=()=>{const c=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
-  downloads.save({filename:'moving-boxes.csv',data:'\ufeff'+[['Box','Type','Room','Name','Status','Fragile','Contents','Notes','Photos'],...all().map(b=>[b.n,b.kind,b.room,b.name,b.status,b.fragile?'Yes':'No',arr(b.items).join('; '),b.notes,arr(b.photos).length])].map(r=>r.map(c).join(',')).join('\r\n')}).catch(e=>{if(e.code!=='declined')toast("The list couldn't be saved here.")})};
+  downloads.save({filename:'moving-boxes.csv',data:'\ufeff'+[['Box','Type','Room','Family','Name','Status','Fragile','Contents','Notes','Photos'],...all().map(b=>[b.n,b.kind,b.room,b.family,b.name,b.status,b.fragile?'Yes':'No',arr(b.items).join('; '),b.notes,arr(b.photos).length])].map(r=>r.map(c).join(',')).join('\r\n')}).catch(e=>{if(e.code!=='declined')toast("The list couldn't be saved here.")})};
 
 /* views */
 function route(){const h=location.hash.slice(1),m=/^box-(\d{1,6})$/.exec(h),v=m&&+m[1]>0?+m[1]:h==='labels'||h==='checkup'?h:h==='boxes'?null:'start';
-  if(v!==cur){disarm();$('nrw').hidden=true;$('item').value='';if(document.activeElement)document.activeElement.blur();if($('dlg').open)$('dlg').close();scrollTo(0,0)}
+  if(v!==cur){disarm();$('nrw').hidden=$('nfw').hidden=true;$('item').value='';if(document.activeElement)document.activeElement.blur();if($('dlg').open)$('dlg').close();scrollTo(0,0)}
   if(v==='labels'&&cur!==v&&ready&&!snap.size)$('which').value='blank';cur=v;$('welcome').hidden=v!=='start';$('home').hidden=v!==null;$('labels').hidden=v!=='labels';$('checkup').hidden=v!=='checkup';$('box').hidden=typeof v!=='number';draw()}
 addEventListener('hashchange',route);$('q').oninput=drawHome;
 const hot=window.claude&&claude.hot,keep=()=>({h:location.hash,q:$('q').value,i:$('item').value});
