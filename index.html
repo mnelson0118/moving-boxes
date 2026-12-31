@@ -410,7 +410,7 @@ const setFamily=f=>{const b=get(cur);try{localStorage.family=f}catch{}if(f!==(b.
 $('family').onchange=()=>{const v=$('family').value;$('nfw').hidden=v!=='+new';if(v==='+new'){$('nf').value='';$('nf').focus()}else{$('family').blur();setFamily(v)}};
 $('nf').onchange=()=>{let v=$('nf').value.trim();if(!v)return;v=families().find(f=>f.toLowerCase()===v.toLowerCase())||v;$('nfw').hidden=true;setFamily(v);draw()};
 $('nf').onkeydown=e=>{if(e.key==='Enter')$('nf').blur()};
-$('name').oninput=()=>patch(cur,{name:$('name').value,printed:!!get(cur).pre},600);
+$('name').oninput=()=>patch(cur,{name:$('name').value},600);
 $('notes').oninput=()=>patch(cur,{notes:$('notes').value},600);
 $('kind').onchange=()=>patch(cur,{kind:$('kind').value,printed:!!get(cur).pre});
 $('fragile').onchange=()=>patch(cur,{fragile:$('fragile').checked,printed:!!get(cur).pre});
@@ -459,17 +459,17 @@ function fit(t,w,h,max){t=String(t);for(let s=max;s>.1;s*=.94){const ls=[''];let
 function qrAt(b,o,X,Y,q){const c=qrcode(0,'M');c.addData(BASE+'#box-'+b.n);c.make();const m=c.getModuleCount(),u=q/m;
   for(let r=0;r<m;r++)for(let i=0;i<m;i++)if(c.isDark(r,i)){let j=i;while(j<m&&c.isDark(r,j))j++;o.rect(X+i*u,Y+r*u,(j-i)*u+.0008,u+.0008,'#000000');i=j}}
 function label(b,z,o){/* deep storage labels are the code and nothing else */
-  if(z===sizes.q||z===sizes.h){const q=Math.min(z.w,z.h)-(z===sizes.h?.9:.4);return qrAt(b,o,(z.w-q)/2,(z.h-q)/2,q)}const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.min(h-2*p-cap*1.5,w*.42),L=w-q-3*p,H=(h-2*p)*.52;
+  if(z===sizes.q||z===sizes.h){const q=Math.min(z.w,z.h)-(z===sizes.h?.9:.4);return qrAt(b,o,(z.w-q)/2,(z.h-q)/2,q)}const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.min(h-2*p-(b.blank?cap*1.5:0),w*.42),L=w-q-3*p,H=(h-2*p)*.52;
   const txt=(t,x,y,tw,th,max,c)=>{const f=fit(t,tw,th,max);f.ls.forEach((l,i)=>o.text(l,x,y+f.s*(.86+i*1.08),f.s,c));return f.s*1.08*f.ls.length};
   if(b.blank){o.box(p,p,L,H);o.text('Goes to',p+.08,p+cap*1.3,cap,'#000000')}
   else{o.rect(p,p,L,H,color(b.room));const g=b.family?H*.34:0,R=H-.16-g,f=fit(roomOf(b),L-.24,R,h*.24),th=f.s*1.08*f.ls.length;txt(roomOf(b),p+.12,p+(H-g-th)/2,L-.24,R,h*.24,'#ffffff');
     if(g){o.rect(p+.05,p+H-g,L-.1,g-.05,'#ffffff');const e=fit(b.family,L-.3,g-.09,h*.13),eh=e.s*1.08*e.ls.length;txt(b.family,p+.13,p+H-g+(g-.05-eh)/2,L-.3,g-.09,h*.13,'#000000')}}
-  const y=p+H+h*.04,nh=h-p-y,num='#'+b.n,ns=nh*.98,nw=Math.min(measure(num,ns),L*.52),s=Math.min(ns,ns*nw/measure(num,ns));
+  const y=p+H+h*.04,nh=h-p-y,num='#'+b.n,ns=nh*.98,nw=Math.min(measure(num,ns),b.blank||b.fragile?L*.52:L),s=Math.min(ns,ns*nw/measure(num,ns));
   o.text(num,p,y+nh*.5+s*.36,s,'#000000');
-  const rx=p+nw+.12,rw=L-nw-.12;if(b.name)txt(b.name,rx,y,rw,nh*(b.fragile?.55:.95),h*.1,'#000000');
-  if(b.fragile){const fs=Math.min(h*.1,rw/measure('FRAGILE',1)*.86);o.rect(rx,h-p-fs*1.5,Math.min(rw,measure('FRAGILE',fs)+fs*.6),fs*1.5,'#c21d17');o.text('FRAGILE',rx+fs*.3,h-p-fs*.39,fs,'#ffffff')}
+  const rx=p+nw+.12,rw=L-nw-.12;
+  if(b.fragile){const fs=Math.min(h*.1,rw/measure('FRAGILE',1)*.86),fy=y+nh/2+fs*.75;o.rect(rx,fy-fs*1.5,Math.min(rw,measure('FRAGILE',fs)+fs*.6),fs*1.5,'#c21d17');o.text('FRAGILE',rx+fs*.3,fy-fs*.39,fs,'#ffffff')}
   const X=w-p-q;qrAt(b,o,X,p,q);
-  const t=b.blank?'Scan to set up':'Scan for contents',cs=Math.min(cap,q/measure(t,1));o.text(t,X+(q-measure(t,cs))/2,p+q+cap*1.35,cs,'#000000')}
+  if(!b.blank)return;const t='Scan to set up',cs=Math.min(cap,q/measure(t,1));o.text(t,X+(q-measure(t,cs))/2,p+q+cap*1.35,cs,'#000000')}
 function chosen(){const w=$('which').value,a=all();if(w==='blank'){const f=Math.max(1,Math.min(9999,+$('from').value||1)),c=Math.max(0,Math.min(200,+$('count').value||0));return Array.from({length:c},(_,i)=>({n:f+i,blank:1})).filter(b=>!snap.has(b.n))}
   return w==='all'?a:w==='new'?a.filter(b=>!b.printed):a.filter(b=>picked.has(b.n))}
 function drawLabels(){const w=$('which').value,a=all(),z=sizes[$('size').value];$('pick').hidden=w!=='pick';$('blank').hidden=w!=='blank';if(!$('from').value&&document.activeElement!==$('from')&&ready)$('from').value=next();
