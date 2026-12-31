@@ -282,7 +282,7 @@ function drawHome(){
   const a=all(),q=$('q').value.trim().toLowerCase(),cnt=k=>a.filter(b=>b.status===k).length;
   $('loading').hidden=ready||a.length>0;$('empty').hidden=!(ready&&!a.length);$('csv').hidden=!a.length||!downloads;
   $('q').hidden=$('stats').hidden=!a.length;
-  chips($('stats'),[['',`All ${a.length}`],...ST.map(([k,t])=>[k,`${t} ${cnt(k)}`])],st,k=>st=k);
+  chips($('stats'),[['',`All ${a.length}`],...ST.slice(0,2).map(([k,t])=>[k,`${t} ${cnt(k)}`])],st,k=>st=k);
   const rs=[...new Set(a.map(b=>b.room||''))].sort();if(rm&&rm!=='-'&&!rs.includes(rm))rm='';
   $('rooms').hidden=rs.length<2;chips($('rooms'),[['','All rooms'],...rs.map(r=>[r||'-',r||'Room not set'])],rm,k=>rm=k);
   const words=q.split(/\s+/).filter(Boolean),num=/^#?(\d+)$/.exec(q);
