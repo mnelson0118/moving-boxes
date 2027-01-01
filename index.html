@@ -109,6 +109,7 @@ dialog{border:0;border-radius:8px;background:#0a0d1a;color:#fff;padding:12px;max
    <div class="card det">
     <label class="f">Goes to<select id="room"></select></label>
     <label class="f" id="nrw" hidden>New room name<input id="nr" maxlength="40" enterkeyhint="done"></label>
+    <a href="#rooms" class="soft" style="font-size:15px">Room colors and signs</a>
     <label class="f">Family<select id="family"></select></label>
     <label class="f" id="nfw" hidden>Family name<input id="nf" maxlength="40" placeholder="Smith" autocomplete="off" enterkeyhint="done"></label>
    </div>
@@ -145,9 +146,29 @@ dialog{border:0;border-radius:8px;background:#0a0d1a;color:#fff;padding:12px;max
   <p style="font-weight:600;margin-bottom:6px">Label type</p>
   <div class="row seg" id="kinds" role="group" aria-label="Label type" style="margin-bottom:12px"><button type="button" data-k="deep">Deep storage</button><button type="button" data-k="move">Moving</button></div>
   <label class="f">Label size<select id="size"></select></label>
+  <p id="toRooms"><a href="#rooms">Room colors and signs</a><span class="soft"> · Moving labels print each room's color and code</span></p>
   <label class="f">Labels already used on the first sheet<input id="skip" type="number" min="0" max="9" value="0" inputmode="numeric"></label>
   <button class="go" id="pdf">Make PDF</button><p class="soft">Print at 100% or "actual size" on letter paper.</p></div>
   <div><svg id="prev" role="img" aria-label="Label preview"></svg><p id="pc"></p></div></div>
+</section>
+<style>
+#roomsv{max-width:1080px;margin:auto}#roomsv>h1{margin:16px 0 6px}#roomsv .cols{margin-top:14px}
+#rlist .card{display:grid;gap:12px}.rhead{display:flex;align-items:center;gap:12px}.rhead h2{font-size:22px;flex:1}
+.rcode{flex:none;min-width:64px;height:46px;padding:0 10px;border-radius:10px;display:grid;place-items:center;background:var(--c);color:var(--ct);font:700 22px/1 Helvetica,Arial,sans-serif;letter-spacing:.03em}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.swatches button{min-height:44px;padding:0;border:2px solid transparent;border-radius:10px;background:var(--s);color:var(--si);font-weight:700}
+.swatches button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--card)}
+.rrow{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.rrow label.f{flex:0 0 130px}.rrow input{text-transform:uppercase;font:700 20px/1 Helvetica,Arial,sans-serif;letter-spacing:.06em}
+.rwarn{color:var(--red);font-size:14.5px}#sprev{background:#fff;border-radius:6px;display:block;width:100%;max-height:62vh;height:auto;box-shadow:0 3px 0 var(--deep)}
+</style>
+<section id="roomsv" hidden>
+ <div class="row"><a href="#labels"><button type="button" tabindex="-1">Labels</button></a><a href="#boxes"><button type="button" tabindex="-1">All boxes</button></a></div>
+ <h1>Room colors and signs</h1>
+ <p class="soft">Each room's color and three-letter code print on its Moving labels. Tape a sign by each door on moving day so every box finds its room. Red is kept for Fragile.</p>
+ <div class="cols"><div id="rlist"></div>
+  <div class="card det"><h2>Room signs</h2><p class="soft">One letter-size page per room. Print at 100% or "actual size".</p>
+   <label class="f">Preview<select id="spick"></select></label>
+   <svg id="sprev" role="img" aria-label="Room sign preview" viewBox="0 0 8.5 11"></svg>
+   <p id="sc"></p><button class="go" id="spdf" type="button">Make PDF of signs</button></div></div>
 </section>
 <p id="tools" class="row" style="margin-top:14px"><label class="file">Import backup<input type="file" id="imp" accept=".json,application/json"></label><button id="sharing" type="button">Share or join</button><button id="who" type="button">Sign out</button></p>
 </div>
@@ -184,7 +205,7 @@ button svg{width:19px;height:19px;flex:none}
 .box .ph{position:relative;aspect-ratio:4/3;display:grid;place-items:center;padding:0;background:color-mix(in srgb,var(--c) 22%,var(--card));color:color-mix(in srgb,var(--c) 55%,var(--ink))}
 .box .ph img{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0;object-fit:cover}
 .box .ph svg{width:64px;height:64px;opacity:.8}
-.box .num{position:absolute;left:10px;top:10px;min-width:38px;height:38px;padding:0 9px;border-radius:11px;background:var(--c);font-size:23px;box-shadow:0 2px 8px #0005}
+.box .num{position:absolute;left:10px;top:10px;min-width:38px;height:38px;padding:0 9px;border-radius:11px;background:var(--c);color:var(--ct,#fff);font-size:23px;box-shadow:0 2px 8px #0005}
 .box .info{padding:13px 15px 15px;display:flex;flex-direction:column;gap:3px;flex:1}
 .box .room{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--soft)}
 .box .room::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
@@ -197,7 +218,7 @@ button svg{width:19px;height:19px;flex:none}
 #tools button,#tools .file,#csv,#exp{background:transparent;color:var(--soft);font-weight:500}
 #box{max-width:980px;margin:auto}
 #box .top{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px}
-#box .top .num{font-size:38px;min-width:66px;height:66px;display:grid;place-items:center;background:var(--c);color:#fff;border-radius:15px;padding:0 10px}
+#box .top .num{font-size:38px;min-width:66px;height:66px;display:grid;place-items:center;background:var(--c);color:var(--ct,#fff);border-radius:15px;padding:0 10px}
 #box .top h1{font-size:clamp(28px,6vw,40px)}
 #bf{font-size:17px;min-height:44px;padding:4px 12px;margin-top:6px;overflow-wrap:anywhere;text-align:left;background:var(--bg)}#famrow{margin:4px 0 14px}
 #fam{background:var(--card);color:var(--ink);border:1px solid var(--line);width:min(94vw,460px);padding:18px}#fam form{display:grid;gap:12px}#fam button:not(.go){background:var(--card);color:var(--ink);border-color:var(--line)}#fam .go{background:var(--btn);color:var(--btnink);border-color:var(--btn)}#fam .go:disabled{opacity:.5}
@@ -226,9 +247,9 @@ button svg{width:19px;height:19px;flex:none}
 #welcome img{border-radius:24px;margin-top:24px}#welcome h1{font-size:52px;margin-top:12px}#count{display:block;box-sizing:border-box;width:100%;margin:18px 0 0;padding:12px;color:inherit;text-decoration:none}#count:active{transform:scale(.98)}#count b{display:block;font-size:40px;line-height:1.1}#count span{color:var(--soft)}
 #q0{margin-top:14px;min-height:56px;border-radius:14px;font-size:19px}#welcome .acts{width:100%;padding-top:24px;display:grid;gap:12px}#welcome .acts a{display:grid;text-decoration:none}#welcome .acts button{width:100%;min-height:58px;font-size:20px;font-weight:600}</style>
 <style>#checkup{max-width:640px;margin:auto}#checkup[hidden]{display:none}#checkup>h1{margin:16px 0 4px}#checkup .card{margin-top:14px}#ckabout h2{margin-bottom:8px}#ckabout ul{margin:8px 0 10px;padding-left:20px}#ckabout li{margin:3px 0}#ckabout .soft{font-size:15px}
-#ckmap .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:10px;margin-bottom:12px}#ckmap a{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--soft);background:var(--deep);padding:4px;overflow:hidden}#ckmap a.on{background:var(--c);color:#fff}
+#ckmap .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:10px;margin-bottom:12px}#ckmap a{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--soft);background:var(--deep);padding:4px;overflow:hidden}#ckmap a.on{background:var(--c);color:var(--ct,#fff)}
 #ckmap a .num{font-size:28px}#ckmap a small{font-size:13px;line-height:1.1;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.find h2{margin-bottom:6px}.find.open{border-color:var(--btn)}.find .row{margin-top:12px}.find ul{list-style:none;margin:12px 0 0;padding:0}.find li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.find li>div{flex:1}.find li a.num{flex:none;min-width:44px;height:44px;padding:0 8px;border-radius:11px;background:var(--c);color:#fff;display:grid;place-items:center;font-size:24px;text-decoration:none}.find .row{gap:8px}.find .row button{padding:9px 12px}.find .plain{border-color:transparent;background:none;color:var(--soft)}#ckback{margin-top:14px}</style>
+.find h2{margin-bottom:6px}.find.open{border-color:var(--btn)}.find .row{margin-top:12px}.find ul{list-style:none;margin:12px 0 0;padding:0}.find li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.find li>div{flex:1}.find li a.num{flex:none;min-width:44px;height:44px;padding:0 8px;border-radius:11px;background:var(--c);color:var(--ct,#fff);display:grid;place-items:center;font-size:24px;text-decoration:none}.find .row{gap:8px}.find .row button{padding:9px 12px}.find .plain{border-color:transparent;background:none;color:var(--soft)}#ckback{margin-top:14px}</style>
 <script src="qrcode.js"></script>
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
@@ -240,8 +261,43 @@ const BASE=location.origin+location.pathname.replace(/index\.html$/,'');
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ST=[['packing','Packing'],['packed','Packed'],['arrived','Arrived'],['unpacked','Unpacked']];
 const ROOMS=['Kitchen','Living room','Dining room','Primary bedroom','Bedroom 2','Bathroom','Office','Garage','Storage'];
-const COL=['#d1495b','#3b76c4','#8257c9','#14808f','#b5438a','#2f8a5b','#596186','#4a5fb5'];
-const color=r=>{if(!r)return'#5e5a56';let i=ROOMS.indexOf(r);if(i<0){i=0;for(const c of r)i=(i*31+c.codePointAt(0))%9973}return COL[i%8]};
+/* room colors and codes. Ten colors that stay apart for most kinds of color blindness, each with the text color that reads on it.
+   Red is kept for Fragile, so no room uses it. A room's chosen color and code are saved on each of its boxes as
+   rs = {n: room name, c: color, k: code, t: when chosen}; the newest choice wins. Rooms with no choice saved get a default. */
+const PAL=[['#E69F00','#111111','orange'],['#0072B2','#FFFFFF','blue'],['#A6D854','#111111','lime'],['#CC79A7','#111111','pink'],['#56B4E9','#111111','sky blue'],
+  ['#009E73','#111111','green'],['#F0E442','#111111','yellow'],['#3D3D3D','#FFFFFF','charcoal'],['#6E4A8E','#FFFFFF','purple'],['#27306E','#FFFFFF','navy']];
+const PRESET={'kitchen':[0,'KIT'],'living room':[1,'LIV'],'dining room':[2,'DIN'],'primary bedroom':[3,'PBR'],'bedroom 2':[4,'BR2'],'bathroom':[5,'BTH'],'office':[6,'OFC'],'garage':[7,'GAR'],'storage':[8,'STO'],'laundry':[9,'LAU']};
+const NOROOM={c:'#5e5a56',t:'#ffffff',k:'',name:''};
+const pal=c=>PAL.find(p=>p[0].toLowerCase()===String(c).toLowerCase());
+const inkOn=c=>{const p=pal(c);if(p)return p[1];const v=parseInt(c.slice(1),16),l=.2126*(v>>16&255)+.7152*(v>>8&255)+.0722*(v&255);return l>150?'#111111':'#FFFFFF'};
+const okCode=k=>typeof k==='string'&&/^[A-Z0-9]{1,3}$/.test(k),okColor=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
+const cleanCode=k=>String(k||'').toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g,'').slice(0,3);
+/* three letters from the name: KIT for Kitchen, BE3 for Bedroom 3; another mix of its letters if that code is taken */
+function makeCode(name,taken){const t=String(name).toUpperCase().normalize('NFD').replace(/[^A-Z0-9 ]/g,' ').trim(),m=/(\d{1,2})$/.exec(t),
+    l=t.replace(/\d+$/,'').replace(/[^A-Z]/g,'')||t.replace(/ /g,''),d=m?m[1]:'',n=3-d.length,first=(l.slice(0,n)+d)||'RM';
+  if(!taken.has(first))return first;
+  for(let i=1;i<l.length;i++)for(let j=i+1;j<=l.length;j++){const k=(l[0]+l[i]+(n>2?l[j]||'':'')).slice(0,n)+d;if(k.length===first.length&&!taken.has(k))return k}
+  return first}
+let RM=null;/* worked out again whenever the boxes change */
+function roomTable(extra){const bs=all(),made={},used=new Set(bs.map(b=>b.room).filter(Boolean));if(extra)used.add(extra);
+  for(const b of bs){const s=b.rs;if(b.room&&s&&s.n===b.room&&okColor(s.c)&&okCode(s.k)&&(!made[b.room]||(+s.t||0)>made[b.room].at))made[b.room]={c:s.c,k:s.k,at:+s.t||0}}
+  /* defaults: a preset room has its own color and code; other rooms, oldest first, take the next color that no preset room in use
+     and no older room has by default. Chosen colors don't move anyone else's default, so changing one room leaves the rest alone.
+     A room that is only now being added (extra) also skips every color and code in use, and is saved with the box. */
+  const T=new Map(),dc=new Set(),dk=new Set(),ac=new Set(),ak=new Set(),rest=[];
+  for(const r of used){const p=PRESET[r.toLowerCase()],m=made[r];if(p){dc.add(PAL[p[0]][0]);dk.add(p[1])}else rest.push(r);
+    if(m){ac.add(m.c.toLowerCase());ak.add(m.k)}else if(p){ac.add(PAL[p[0]][0].toLowerCase());ak.add(p[1])}}
+  const first={};for(const b of bs)if(b.room&&!(first[b.room]<=b.n))first[b.room]=b.n;
+  rest.sort((a,b)=>(first[a]??1e9)-(first[b]??1e9)||a.localeCompare(b));
+  const defs={};for(const r of rest){const isNew=r===extra&&!(r in first),skip=c=>dc.has(c)||isNew&&ac.has(c.toLowerCase());
+    let p=PAL.find(x=>!skip(x[0]));if(!p){let h=0;for(const ch of r)h=(h*31+ch.codePointAt(0))%9973;p=PAL[h%PAL.length]}
+    const k=makeCode(r,isNew?new Set([...dk,...ak]):dk);dc.add(p[0]);dk.add(k);defs[r]={c:p[0],k}}
+  for(const r of used){const p=PRESET[r.toLowerCase()],m=made[r],d=p?{c:PAL[p[0]][0],k:p[1]}:defs[r],c=m?m.c:d.c,k=m?m.k:d.k;
+    T.set(r,{name:r,c,k,t:inkOn(c),set:!!m,at:m?m.at:0})}
+  return T}
+const room=r=>{if(!r)return NOROOM;RM=RM||roomTable();return RM.get(r)||roomTable(r).get(r)};
+const color=r=>room(r).c;
+const cv=r=>{const x=room(r);return`--c:${x.c};--ct:${x.t}`};
 const roomOf=b=>b.room||'Room not set',arr=x=>Array.isArray(x)?x:[];
 const sizes={q:{w:3.5,h:5,cols:2,rows:2,x:.5,y:.5,dx:4,dy:5},m:{w:4,h:2,cols:2,rows:5,x:.15625,y:.5,dx:4.1875,dy:2},l:{w:4,h:10/3,cols:2,rows:3,x:.15625,y:.5,dx:4.1875,dy:10/3},h:{w:8.5,h:5.5,cols:1,rows:2,x:0,y:0,dx:0,dy:5.5}};
 let db,assets,downloads,snap=new Map(),pend={},ready=false,cur=null,rm='',picked=new Set(),busy={},shown=null;
@@ -288,7 +344,7 @@ let tq;function toast(t,undo,done){clearTimeout(tq&&tq.t);tq&&tq.done&&tq.done()
   $('tb').onclick=()=>{clearTimeout(me.t);tq=null;$('toast').hidden=true;undo()}}
 
 /* home */
-function draw(){const v=cur==='start'?drawStart:cur==='checkup'?drawCheckup:cur==='labels'?drawLabels:cur?drawBox:drawHome;v()}
+function draw(){RM=null;const v=cur==='start'?drawStart:cur==='checkup'?drawCheckup:cur==='labels'?drawLabels:cur==='rooms'?drawRooms:cur?drawBox:drawHome;v()}
 function drawStart(){const n=all().length;$('count').hidden=!n;$('count').firstChild.textContent=n;$('count').lastChild.textContent=n===1?'box':'boxes'}
 function chips(el,list,val,set){el.innerHTML=list.map(([k,t])=>`<button type="button" data-k="${esc(k)}" aria-pressed="${k===val}">${esc(t)}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.k);draw()}}}
@@ -302,7 +358,7 @@ function drawHome(){
   const hit=a.filter(b=>(!rm||(b.room||'-')===rm)&&(!q||num&&b.n==num[1]||words.every(w=>[b.name,b.room,b.family,b.notes,b.kind,...arr(b.items)].join('\n').toLowerCase().includes(w))));
   $('none').hidden=!a.length||hit.length>0;
   $('list').innerHTML=hit.map(b=>{const it=arr(b.items),m=q?it.filter(i=>words.some(w=>i.toLowerCase().includes(w))):[],rest=it.filter(i=>!m.includes(i)),t=[...m.map(i=>`<mark>${esc(i)}</mark>`),...rest.map(esc)],p=arr(b.photos)[0],state=(ST.find(x=>x[0]===b.status)||ST[0]);
-    return `<a class="box" href="#box-${b.n}" style="--c:${color(b.room)}"><div class="ph">${p?`<img data-ph="${esc(p)}" alt="">`:BOXICON}<span class="num">${b.n}</span></div><div class="info"><p class="room">${esc(roomOf(b))}</p><h2>${esc(b.name||'Box '+b.n)}</h2>${b.family?`<p class="fam">${esc(b.family)}</p>`:''}<p class="items">${t.join(', ')||'Nothing listed yet'}</p><p class="meta"><span class="pill s-${state[0]}">${state[1]}</span><span>${it.length} item${it.length===1?'':'s'}${b.kind==='Tote'?' · Tote':''}</span>${b.fragile?'<span class="tag">Fragile</span>':''}</p></div></a>`}).join('')}
+    return `<a class="box" href="#box-${b.n}" style="${cv(b.room)}"><div class="ph">${p?`<img data-ph="${esc(p)}" alt="">`:BOXICON}<span class="num">${b.n}</span></div><div class="info"><p class="room">${esc(roomOf(b))}</p><h2>${esc(b.name||'Box '+b.n)}</h2>${b.family?`<p class="fam">${esc(b.family)}</p>`:''}<p class="items">${t.join(', ')||'Nothing listed yet'}</p><p class="meta"><span class="pill s-${state[0]}">${state[1]}</span><span>${it.length} item${it.length===1?'':'s'}${b.kind==='Tote'?' · Tote':''}</span>${b.fragile?'<span class="tag">Fragile</span>':''}</p></div></a>`}).join('')}
 const BOXICON='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 7.500 12 3l9 4.500v9L12 21l-9-4.500zM3 7.500l9 4.500 9-4.500M12 12v9M7.500 5.200l9 4.600"/></svg>';
 
 /* storage checkup: suggestions worked out on this device from the words in each box's list.
@@ -349,8 +405,8 @@ function drawCheckup(){
   const did=a.flatMap(b=>arr(b.did).map((d,i)=>({...d,b,i:arr(d.i),x:i}))).sort((x,y)=>y.at-x.at);
   $('cksum').textContent=!n?(ready?'Add a box first, then come back for suggestions.':'Loading your boxes…'):(fs.length?`${plural(n,'box','boxes')}, ${plural(fs.length,'suggestion')} to do`:'Nothing left to do. Your boxes look good.')+(did.length?` ${fs.length?'· ':''}${did.length} completed${fs.length?'':'.'}`:'');
   const on=new Set(sel?sel.hits.map(h=>h[0].n):[]),show=n<=24?a:a.filter(b=>on.has(b.n));
-  $('ckmap').hidden=!sel;$('ckmap').innerHTML=sel?`<div class="grid">${show.map(b=>`<a href="#box-${b.n}" class="${on.has(b.n)?'on':''}" style="--c:${color(b.room)}" aria-label="Box ${b.n}, ${esc(roomOf(b))}${on.has(b.n)?', part of this suggestion':''}"><span class="num">${b.n}</span><small>${esc(b.room||'Not set')}</small></a>`).join('')}</div><p class="soft">${esc(sel.title)}</p>`:'';
-  const tile=b=>`<a class="num" href="#box-${b.n}" style="--c:${color(b.room)}" aria-label="Open box ${b.n}">${b.n}</a>`;
+  $('ckmap').hidden=!sel;$('ckmap').innerHTML=sel?`<div class="grid">${show.map(b=>`<a href="#box-${b.n}" class="${on.has(b.n)?'on':''}" style="${cv(b.room)}" aria-label="Box ${b.n}, ${esc(roomOf(b))}${on.has(b.n)?', part of this suggestion':''}"><span class="num">${b.n}</span><small>${esc(b.room||'Not set')}</small></a>`).join('')}</div><p class="soft">${esc(sel.title)}</p>`:'';
+  const tile=b=>`<a class="num" href="#box-${b.n}" style="${cv(b.room)}" aria-label="Open box ${b.n}">${b.n}</a>`;
   const was=document.activeElement&&document.activeElement.dataset.f;
   const btn=(f,act,label,cls,extra='',say='')=>`<button type="button" class="${cls}" data-f="${f.key}-${act}${extra.replace(/\D/g,'')}" data-k="${f.key}" data-a="${act}" ${extra}${say?` aria-label="${esc(say)}"`:''}>${label}</button>`;
   $('cklist').innerHTML=fs.map(f=>{const o=f===sel,fr=f.key==='fragile',many=(f.moves||f.hits).length>1;
@@ -388,7 +444,7 @@ $('ckback').onclick=()=>all().forEach(b=>b.ok&&patch(b.n,{ok:null}));
 /* one box */
 const put=(i,v)=>{const e=$(i);if(document.activeElement!==e&&e.value!==v)e.value=v};
 function drawBox(){
-  const n=cur,b=get(n);$('bn').textContent=n;$('box').querySelector('.top').style.setProperty('--c',color(b&&b.room));
+  const n=cur,b=get(n);$('bn').textContent=n;{const t=$('box').querySelector('.top'),x=room(b&&b.room);t.style.setProperty('--c',x.c);t.style.setProperty('--ct',x.t)}
   $('br').textContent=b?roomOf(b):'Not set up yet';$('bf').textContent=b&&b.family?`Family: ${b.family}`:'Add family';$('bf').hidden=!b;$('full').hidden=$('one').hidden=$('new3').hidden=!b;$('unset').hidden=!!b;
   if(!b){$('uh').textContent=ready?`Box ${n} is empty so far`:'Opening box '+n+'…';$('up').textContent=ready?'Set it up to choose a room and list what goes in.':'';$('start').hidden=!ready;return}
   $('items').innerHTML=arr(b.items).map((t,i)=>`<li><span>${esc(t)}</span><button type="button" data-i="${i}" aria-label="Remove ${esc(t)}">×</button></li>`).join('')||'<li class="soft"><span>Nothing listed yet.</span></li>';
@@ -410,7 +466,10 @@ $('addf').onsubmit=e=>{e.preventDefault();const v=$('item').value.split(/[,\n]/)
 $('items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=cur,i=+b.dataset.i,a=[...arr(get(n).items)],[x]=a.splice(i,1);patch(n,{items:a});
   toast(`Removed ${x}`,()=>{if(!get(n))return;const c=[...arr(get(n).items)];c.splice(i,0,x);patch(n,{items:c})})};
 $('seg').onclick=e=>{const b=e.target.closest('button');b&&patch(cur,{status:b.dataset.k})};
-const setRoom=r=>{const b=get(cur);if(r!==b.room)patch(cur,{room:r,printed:!!b.pre})};
+/* a box that changes room takes that room's saved color and code; a brand new room gets the next unused color, saved so it stays */
+const roomSave=r=>{if(!r)return null;const x=room(r);if(x.set)return{n:r,c:x.c,k:x.k,t:x.at};
+  return!all().some(b=>b.room===r)&&!PRESET[r.toLowerCase()]?{n:r,c:x.c,k:x.k,t:Date.now()}:null};
+const setRoom=r=>{const b=get(cur);if(r!==b.room)patch(cur,{room:r,printed:!!b.pre,rs:roomSave(r)})};
 $('room').onchange=()=>{const v=$('room').value;$('nrw').hidden=v!=='+new';if(v==='+new'){$('nr').value='';$('nr').focus()}else{$('room').blur();setRoom(v)}};
 $('nr').onchange=()=>{let v=$('nr').value.trim();if(!v)return;v=[...ROOMS,...all().map(b=>b.room)].find(r=>r&&r.toLowerCase()===v.toLowerCase())||v;$('nrw').hidden=true;setRoom(v);draw()};
 $('nr').onkeydown=e=>{if(e.key==='Enter')$('nr').blur()};
@@ -491,23 +550,31 @@ function label(b,z,o){/* deep storage labels are the code and box number, plus a
   if(z===sizes.q||z===sizes.h){const side=z===sizes.h,e=side?.45:.2,q=Math.min(z.w,z.h)-2*e,num='#'+b.n,
       X=side?e+q+.3:e,Y=side?e:e+q+.12,W=z.w-e-X,A=z.h-e-Y,H=b.fragile?(side?1.1:.78):0,N=A-H-(H?.1:0),s=Math.min(side?1.3:.8,N*.95,W/measure(num,1));
     qrAt(b,o,e,e,q);o.text(num,X+(W-measure(num,s))/2,Y+N/2+s*.36,s,'#000000');if(H)bar(X,z.h-e-H,W,H);return}
-  const{w,h}=z,p=z===sizes.h?.45:.14,cap=h*.055+.02,q=Math.min(h-2*p-(b.blank?cap*1.5:0),w*.42),L=w-q-3*p,H=(h-2*p)*.52;
-  const txt=(t,x,y,tw,th,max,c)=>{const f=fit(t,tw,th,max);f.ls.forEach((l,i)=>o.text(l,x+(tw-measure(l,f.s))/2,y+f.s*(.86+i*1.08),f.s,c));return f.s*1.08*f.ls.length};
-  if(b.blank){o.box(p,p,L,H);o.text('Goes to',p+.08,p+cap*1.3,cap,'#000000')}
-  else{o.rect(p,p,L,H,color(b.room));const g=b.family?H*.34:0,R=H-.16-g,f=fit(roomOf(b),L-.24,R,h*.24),th=f.s*1.08*f.ls.length;txt(roomOf(b),p+.12,p+(H-g-th)/2,L-.24,R,h*.24,'#ffffff');
-    if(g){o.rect(p+.05,p+H-g,L-.1,g-.05,'#ffffff');const e=fit(b.family,L-.3,g-.09,h*.13),eh=e.s*1.08*e.ls.length;e.ls.forEach((l,i)=>o.text(l,p+(L-measure(l,e.s))/2,p+H-g+(g-.05-eh)/2+e.s*(.86+i*1.08),e.s,'#000000'))}}
-  /* the number, then a red fragile bar: along the whole bottom edge on tall labels, beside the number on short ones */
-  const y=p+H+h*.04,nh=h-p-y,num='#'+b.n,tall=nh>L*.5,bh=b.fragile&&tall?nh*.52:0,nb=nh-bh,s=Math.min(h*.2,nb*.98,(b.fragile&&!tall?L*.36:L)/measure(num,1));
-  o.text(num,b.fragile?p:p+((tall?w-2*p:L)-measure(num,s))/2,y+nb*.5+s*.36,s,'#000000');
-  if(b.fragile){const rx=tall?p:p+measure(num,s)+.1,rw=tall?w-2*p:L-(rx-p),rh=tall?bh:nh;bar(rx,h-p-rh,rw,rh)}
-  const X=w-p-q;qrAt(b,o,X,p,q);
-  if(!b.blank)return;const t='Scan to set up',cs=Math.min(cap,q/measure(t,1));o.text(t,X+(q-measure(t,cs))/2,p+q+cap*1.35,cs,'#000000')}
+  /* Moving labels: a full-width band in the room's color with its code and name, the box number and short name under it,
+     a red Fragile badge when it applies, and the code on the right */
+  const{w,h}=z,t=h>2.5,P=.14,B=t?1.16:.7,cap=t?.2:.15,Y=B+(t?.173:.06),q=h-Y-P-(b.blank?cap*1.5:0),X=w-P-q,x=room(b.room);
+  const right=(ls,s,y0,c)=>ls.forEach((l,i)=>o.text(l,w-.18-measure(l,s),y0+s*(.86+i*1.08),s,c));
+  if(b.blank){o.box(.04,.04,w-.08,B-.06);o.text('Goes to',.16,.08+cap,cap,'#000000')}
+  else{const cs=t?.76:.48,cb=t?.92:.59;o.rect(0,0,w,B,x.c);
+    let left=.18;if(x.k){const s=Math.min(cs,(w*.42)/measure(x.k,1));o.text(x.k,.18,cb,s,x.t);left=.18+measure(x.k,s)+.22}
+    const RW=w-.18-left,ns=t?.27:.24,g=b.family?(t?.2:.15):0,f=fit(roomOf(b),RW,B-.2-(g?g*1.3:0),x.k?ns:cs*.6),fh=f.s*1.08*f.ls.length;
+    const e=g?fit(b.family,RW,g*1.2,g):null,eh=e?e.s*1.08*e.ls.length+.04:0,y0=(B-fh-eh)/2;
+    if(x.k)right(f.ls,f.s,y0,x.t);else f.ls.forEach((l,i)=>o.text(l,.18,y0+f.s*(.86+i*1.08),f.s,x.t));
+    if(e)(x.k?right:(ls,s,y,c)=>ls.forEach((l,i)=>o.text(l,.18,y+s*(.86+i*1.08),s,c)))(e.ls,e.s,y0+fh+.04,x.t)}
+  const num='#'+b.n,nb=Y+(t?.78:.6),fw=t?1.48:1.26,fh2=t?.44:.36,room2=X-P-.12,
+    s=Math.min(t?.86:.66,(room2-(b.fragile&&!t?Math.min(fw,room2*.5)+.08:0))/measure(num,1));
+  o.text(num,P,nb,s,'#000000');
+  if(b.name&&!b.blank){const ms=t?.21:.17,z=Math.max(ms*.75,Math.min(ms,room2/measure(b.name,1)));let nm=b.name;while(nm.length>1&&measure(nm,z)>room2)nm=nm.slice(0,-2).trimEnd()+'…';o.text(nm,P+.02,nb+(t?.34:.26),z,'#000000')}
+  if(b.fragile){const bx=t?P:P+measure(num,s)+.08,bw=Math.min(fw,X-.1-bx),by=t?nb+.64:Y+.15,fs=Math.min(t?.22:.18,bw*.85/measure('FRAGILE',1));
+    o.rect(bx,by,bw,fh2,'#c21d17',t?.07:.06);o.text('FRAGILE',bx+(bw-measure('FRAGILE',fs))/2,by+fh2/2+fs*.36,fs,'#ffffff')}
+  qrAt(b,o,X,Y,q);
+  if(!b.blank)return;const tt='Scan to set up',ts=Math.min(cap,q/measure(tt,1));o.text(tt,X+(q-measure(tt,ts))/2,Y+q+cap*1.35,ts,'#000000')}
 function chosen(){const w=$('which').value,a=all();if(w==='blank'){const f=Math.max(1,Math.min(9999,+$('from').value||1)),c=Math.max(0,Math.min(200,+$('count').value||0));return Array.from({length:c},(_,i)=>({n:f+i,blank:1})).filter(b=>!snap.has(b.n))}
   return w==='all'?a:w==='new'?a.filter(b=>!b.printed):a.filter(b=>picked.has(b.n))}
 function drawLabels(){const w=$('which').value,a=all(),z=sizes[$('size').value];$('pick').hidden=w!=='pick';$('blank').hidden=w!=='blank';if(!$('from').value&&document.activeElement!==$('from')&&ready)$('from').value=next();
   if(w==='pick'&&!$('pick').contains(document.activeElement))$('pick').innerHTML=a.map(b=>`<label class="chk"><input type="checkbox" value="${b.n}" ${picked.has(b.n)?'checked':''}><span>${b.n}. ${esc(roomOf(b))}${b.family?', '+esc(b.family):''}${b.name?', '+esc(b.name):''}</span></label>`).join('')||'<p>No boxes yet.</p>';
   const c=chosen(),b=c[0]||{n:1,blank:1};let s='';
-  label(b,z,{rect:(x,y,w,h,f)=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`,box:(x,y,w,h)=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#000" stroke-width=".015"/>`,text:(t,x,y,z,f)=>s+=`<text x="${x}" y="${y}" font-size="${z}" fill="${f}" font-weight="700" font-family="Helvetica,Arial,sans-serif">${esc(t)}</text>`});
+  label(b,z,{rect:(x,y,w,h,f,r)=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}"${r?` rx="${r}"`:''} fill="${f}"/>`,box:(x,y,w,h)=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#000" stroke-width=".015"/>`,text:(t,x,y,z,f)=>s+=`<text x="${x}" y="${y}" font-size="${z}" fill="${f}" font-weight="700" font-family="Helvetica,Arial,sans-serif">${esc(t)}</text>`});
   $('prev').setAttribute('viewBox',`0 0 ${z.w} ${z.h}`);$('prev').innerHTML=s;
   const per=z.cols*z.rows,sk=Math.min(per-1,Math.max(0,+$('skip').value||0));$('skip').max=per-1;
   $('pc').textContent=c.length?`${c.length} label${c.length>1?'s':''} on ${Math.ceil((c.length+sk)/per)} sheet${c.length+sk>per?'s':''}`:w==='new'?'Every box already has a label. Choose boxes to reprint, or print blanks.':'No labels chosen. This is a sample.';
@@ -520,10 +587,10 @@ $('kinds').onclick=e=>{const x=e.target.closest('button');if(x){setKind(x.datase
 {let k;try{k=localStorage.labelKind}catch{}setKind(k)}
 $('labels').addEventListener('input',e=>{if(e.target.closest('#pick')){const n=+e.target.value;e.target.checked?picked.add(n):picked.delete(n)}drawLabels()});
 $('one').onclick=()=>{picked=new Set([cur]);$('which').value='pick';location.hash='labels';route()};
-$('pdf').onclick=async()=>{const c=chosen();if(!c.length)return;const t=$('pdf');t.disabled=true;t.textContent='Making PDF…';
+$('pdf').onclick=async()=>{RM=null;const c=chosen();if(!c.length)return;const t=$('pdf');t.disabled=true;t.textContent='Making PDF…';
   try{await lib('jspdf.umd.min.js');const d=new jspdf.jsPDF({unit:'in',format:'letter'}),z=sizes[$('size').value],per=z.cols*z.rows,sk=Math.min(per-1,Math.max(0,+$('skip').value||0));d.setFont('helvetica','bold');
     c.forEach((b,i)=>{const k=(i+sk)%per;if(i&&!k)d.addPage();const ox=z.x+(k%z.cols)*z.dx,oy=z.y+Math.floor(k/z.cols)*z.dy;
-      label(b,z,{rect:(x,y,w,h,f)=>{d.setFillColor(f);d.rect(ox+x,oy+y,w,h,'F')},box:(x,y,w,h)=>{d.setLineWidth(.015);d.rect(ox+x,oy+y,w,h)},text:(s,x,y,q,f)=>{d.setFontSize(q*72);d.setTextColor(f);d.text(s,ox+x,oy+y)}})});
+      label(b,z,{rect:(x,y,w,h,f,r)=>{d.setFillColor(f);r?d.roundedRect(ox+x,oy+y,w,h,r,r,'F'):d.rect(ox+x,oy+y,w,h,'F')},box:(x,y,w,h)=>{d.setLineWidth(.015);d.rect(ox+x,oy+y,w,h)},text:(s,x,y,q,f)=>{d.setFontSize(q*72);d.setTextColor(f);d.text(s,ox+x,oy+y)}})});
     await downloads.save({filename:'box-labels.pdf',data:d.output('blob')});
     toast('Labels saved');c.filter(b=>!b.blank&&!b.printed).forEach((b,i)=>patch(b.n,{printed:true},i*120))}
   catch(e){if(!e||e.code!=='declined')toast("The PDF couldn't be made. Try again.")}
@@ -531,10 +598,57 @@ $('pdf').onclick=async()=>{const c=chosen();if(!c.length)return;const t=$('pdf')
 $('csv').onclick=()=>{const c=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
   downloads.save({filename:'moving-boxes.csv',data:'\ufeff'+[['Box','Type','Room','Family','Name','Status','Fragile','Contents','Notes','Photos'],...all().map(b=>[b.n,b.kind,b.room,b.family,b.name,b.status,b.fragile?'Yes':'No',arr(b.items).join('; '),b.notes,arr(b.photos).length])].map(r=>r.map(c).join(',')).join('\r\n')}).catch(e=>{if(e.code!=='declined')toast("The list couldn't be saved here.")})};
 
+/* rooms: pick each room's color and code, and print a sign for its door */
+const ORDER=Object.keys(PRESET);
+const usedRooms=()=>[...new Set(all().map(b=>b.room).filter(Boolean))].sort((a,b)=>{const i=ORDER.indexOf(a.toLowerCase()),j=ORDER.indexOf(b.toLowerCase());return(i<0?99:i)-(j<0?99:j)||a.localeCompare(b)});
+let signSkip=new Set(),signShow='';
+const svgOut=()=>{const o={s:'',rect:(x,y,w,h,f,r)=>o.s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}"${r?` rx="${r}"`:''} fill="${f}"/>`,
+  text:(t,x,y,z,f,sp)=>o.s+=`<text x="${x}" y="${y}" font-size="${z}" fill="${f}"${sp?` letter-spacing="${sp}"`:''} font-weight="700" font-family="Helvetica,Arial,sans-serif">${esc(t)}</text>`};return o};
+const wide=(t,s,sp)=>measure(t,s)+(sp||0)*Math.max(0,t.length-1);
+function sign(r,o){const x=room(r),W=8.5,mid=(t,y,s,c,sp)=>o.text(t,(W-wide(t,s,sp))/2,y,s,c,sp);
+  o.rect(0,0,W,6.4,x.c);const cs=Math.min(3.2,7.4/measure(x.k,1));mid(x.k,3.1+cs*.36,cs,x.t);mid('ROOM',5.6,.5,x.t,.25);
+  const f=fit(r,7.6,1.6,1.15);f.ls.forEach((l,i)=>mid(l,6.76+f.s*(.86+i*1.08),f.s,'#111111'));
+  const p=pal(x.c),what=p?`Boxes with a${/^[aeiou]/.test(p[2])?'n':''} ${p[2]} ${x.k} band go here`:`Boxes with the ${x.k} band go here`;
+  o.text(what,(W-measure(what,.3))/2,8.55,.3,'#444444');
+  const ns=all().filter(b=>b.room===r).map(b=>'#'+b.n).slice(0,2),x0=(W-1.9*ns.length)/2;
+  ns.forEach((n,i)=>{const X=x0+i*1.9,Y=9.05;o.rect(X,Y,1.9,1.2,'#bbbbbb',.08);o.rect(X+.02,Y+.02,1.86,1.16,'#ffffff',.07);o.rect(X,Y,1.9,.42,x.c,.08);o.rect(X,Y+.25,1.9,.17,x.c);
+    const ks=Math.min(.27,1.66/measure(x.k,1));o.text(x.k,X+.12,Y+.33,ks,x.t);o.text(n,X+.12,Y+.93,Math.min(.38,1.66/measure(n,1)),'#000000')});
+  o.rect(0,10.65,W,.35,x.c)}
+function drawRooms(){const rs=usedRooms(),T=new Map(rs.map(r=>[r,room(r)])),act=document.activeElement,keep=act&&act.closest('#rlist')&&[act.dataset.r,act.dataset.c,act.dataset.a];
+  $('rlist').innerHTML=rs.length?rs.map(r=>{const x=T.get(r),n=all().filter(b=>b.room===r).length,same=rs.filter(o=>o!==r&&T.get(o).k===x.k),e=esc(r);
+    return`<div class="card" style="${cv(r)}"><div class="rhead"><span class="rcode" aria-hidden="true">${esc(x.k)}</span><h2>${e}</h2><span class="soft">${plural(n,'box','boxes')}</span></div>
+    <div class="swatches" role="group" aria-label="Color for ${e}">${PAL.map(([c,i,nm])=>`<button type="button" data-a="c" data-r="${e}" data-c="${c}" style="--s:${c};--si:${i}" aria-pressed="${c.toLowerCase()===x.c.toLowerCase()}" aria-label="${nm}" title="${nm}">${c.toLowerCase()===x.c.toLowerCase()?'✓':''}</button>`).join('')}</div>
+    <div class="rrow"><label class="f">Room code<input data-a="k" data-r="${e}" value="${esc(x.k)}" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></label>
+    <label class="chk"><input type="checkbox" data-a="s" data-r="${e}" ${signSkip.has(r)?'':'checked'}>Print a sign</label></div>
+    ${same.length?`<p class="rwarn">${esc(same.join(', '))} also ${same.length>1?'use':'uses'} ${esc(x.k)}.</p>`:''}</div>`}).join(''):'<p class="card">Rooms show up here once a box goes to one.</p>';
+  if(keep){const el=[...$('rlist').querySelectorAll(`[data-a="${keep[2]}"]`)].find(i=>i.dataset.r===keep[0]&&(!keep[1]||i.dataset.c===keep[1]));el&&el.focus()}
+  if(!rs.includes(signShow))signShow=rs[0]||'';
+  if(document.activeElement!==$('spick')){$('spick').innerHTML=rs.map(r=>`<option>${esc(r)}</option>`).join('');$('spick').value=signShow}
+  const o=svgOut();if(signShow)sign(signShow,o);$('sprev').innerHTML=o.s;$('sprev').setAttribute('aria-label',signShow?`Room sign for ${signShow}`:'Room sign preview');
+  const k=rs.filter(r=>!signSkip.has(r)).length;$('sc').textContent=!rs.length?'No rooms yet.':k?`${plural(k,'sign','signs')}, one per page`:'Tick "Print a sign" on a room.';
+  $('spdf').disabled=!k||!downloads;$('spdf').style.opacity=k&&downloads?1:.5}
+function setStyle(r,c,k){const x=room(r);c=c||x.c;k=k||x.k;if(c===x.c&&k===x.k)return;
+  const rs={n:r,c,k,t:Date.now()},bs=all().filter(b=>b.room===r),old=bs.map(b=>[b.n,b.rs||null,!!b.printed]);
+  bs.forEach((b,i)=>patch(b.n,{rs,printed:!!b.pre},i*60));
+  toast(`${r}: ${(pal(c)||[0,0,'new color'])[2]}, ${k}. Reprint its Moving labels.`,()=>old.forEach(([n,rs,printed])=>get(n)&&patch(n,{rs,printed})))}
+$('rlist').onclick=e=>{const b=e.target.closest('button[data-a="c"]');if(b)setStyle(b.dataset.r,b.dataset.c,null)};
+$('rlist').onchange=e=>{const t=e.target,r=t.dataset.r;if(!r)return;
+  if(t.dataset.a==='s'){t.checked?signSkip.delete(r):signSkip.add(r);drawRooms();return}
+  if(t.dataset.a==='k'){const v=cleanCode(t.value);if(!v){t.value=room(r).k;return}t.value=v;setStyle(r,null,v)}};
+$('rlist').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.a==='k')e.target.blur()};
+$('rlist').oninput=e=>{const t=e.target;if(t.dataset.a==='k'){const v=cleanCode(t.value);if(v!==t.value)t.value=v}};
+$('spick').onchange=()=>{signShow=$('spick').value;$('spick').blur();drawRooms()};
+$('spdf').onclick=async()=>{RM=null;const rs=usedRooms().filter(r=>!signSkip.has(r));if(!rs.length)return;const t=$('spdf');t.disabled=true;t.textContent='Making PDF…';
+  try{await lib('jspdf.umd.min.js');const d=new jspdf.jsPDF({unit:'in',format:'letter'});d.setFont('helvetica','bold');
+    rs.forEach((r,i)=>{if(i)d.addPage();sign(r,{rect:(x,y,w,h,f,q)=>{d.setFillColor(f);q?d.roundedRect(x,y,w,h,q,q,'F'):d.rect(x,y,w,h,'F')},text:(s,x,y,z,f,sp)=>{d.setFontSize(z*72);d.setTextColor(f);d.text(s,x,y,sp?{charSpace:sp}:undefined)}})});
+    await downloads.save({filename:'room-signs.pdf',data:d.output('blob')});toast(rs.length>1?'Room signs saved':'Room sign saved')}
+  catch(e){if(!e||e.code!=='declined')toast("The PDF couldn't be made. Try again.")}
+  t.textContent='Make PDF of signs';drawRooms()};
+
 /* views */
-function route(){const h=location.hash.slice(1),m=/^box-(\d{1,6})$/.exec(h),v=m&&+m[1]>0?+m[1]:h==='labels'||h==='checkup'?h:h==='boxes'?null:'start';
+function route(){const h=location.hash.slice(1),m=/^box-(\d{1,6})$/.exec(h),v=m&&+m[1]>0?+m[1]:h==='labels'||h==='checkup'||h==='rooms'?h:h==='boxes'?null:'start';
   if(v!==cur){disarm();$('nrw').hidden=$('nfw').hidden=true;$('item').value='';if(document.activeElement)document.activeElement.blur();if($('dlg').open)$('dlg').close();if($('fam').open)$('fam').close();scrollTo(0,0)}
-  if(v==='labels'&&cur!==v&&ready&&!snap.size)$('which').value='blank';cur=v;$('welcome').hidden=v!=='start';$('home').hidden=v!==null;$('labels').hidden=v!=='labels';$('checkup').hidden=v!=='checkup';$('box').hidden=typeof v!=='number';draw()}
+  if(v==='labels'&&cur!==v&&ready&&!snap.size)$('which').value='blank';cur=v;$('welcome').hidden=v!=='start';$('home').hidden=v!==null;$('labels').hidden=v!=='labels';$('roomsv').hidden=v!=='rooms';$('checkup').hidden=v!=='checkup';$('box').hidden=typeof v!=='number';draw()}
 addEventListener('hashchange',route);$('q').oninput=drawHome;
 const hot=window.claude&&claude.hot,keep=()=>({h:location.hash,q:$('q').value,i:$('item').value});
 function start(d){if(d.h&&!location.hash)location.hash=d.h;route();if(d.q)$('q').value=d.q;if(d.i)$('item').value=d.i;hot&&hot.snapshot&&hot.snapshot(keep);draw()}
